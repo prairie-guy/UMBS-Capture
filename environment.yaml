@@ -1,0 +1,16 @@
+name: code_repo
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12.11
+  - seqtk=1.5
+  - cutadapt=5.1
+  - hisat-3n=0.0.3
+  - samtools=1.22
+  - htslib=1.22
+  - gatk4=4.6.2.0
+  - mosdepth=0.3.10
+  - openjdk=17
+  - pyyaml=6.0.2
+  - polars=1.36.1

@@ -1,0 +1,32 @@
+# Toy Avida experiment config — exercises the UMI-extraction branch.
+# Paper experiment of reference: UBS-seq_250427 (Agilent Avida 3400 DMRCancer Panel).
+#
+# Before running:
+#   1. mamba env create -f environment.yaml && mamba activate code_repo
+#   2. Edit `reference.hisat3n_index` and `reference.fasta` below to point
+#      at YOUR locally-built GRCh38 hisat-3n index and matching FASTA.
+#   3. (Optional) point promoter_bed and cpg_bed at your annotation files.
+#   4. bash pipeline.sh examples/experiment_avida.yaml
+
+experiment:
+  id: avida_toy
+  panel: avida          # avida → UMI extraction step is run
+  dna_type: cfdna
+  near_distance: 250    # CollectHsMetrics knob (Avida & Twist-cfDNA: 250; Twist-gDNA: 500)
+
+reference:
+  hisat3n_index: /path/to/reference/hisat3n/human/human   # USER-SUPPLIED
+  fasta: /path/to/reference/fasta/human.fa                # USER-SUPPLIED
+  panel_intervals: examples/intervals/avida_toy.bed   # BED4; converted to interval_list at runtime
+  promoter_bed: ''      # optional: /path/to/promoters.bed
+  cpg_bed: ''           # optional: /path/to/cpg_islands.bed
+
+samples:
+  - id: AV-toy-1
+    r1: data/AV-toy-1_R1.fq.gz
+    r2: data/AV-toy-1_R2.fq.gz
+    group: cfDNA_UMBS
+  - id: AV-toy-2
+    r1: data/AV-toy-2_R1.fq.gz
+    r2: data/AV-toy-2_R2.fq.gz
+    group: cfDNA_AgilentSoft

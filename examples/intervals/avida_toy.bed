@@ -1,0 +1,15 @@
+## PLACEHOLDER — NOT REAL VENDOR DATA
+##
+## This is a synthetic toy panel BED for demonstrating the pipeline only.
+## DO NOT use these intervals for any real analysis. The real Avida 3400
+## DMRCancer panel intervals are vendor IP and have not been confirmed
+## redistributable; see PLAN.md / README.md "Pre-publication TODO".
+##
+## Format: chrom<TAB>start<TAB>end<TAB>name (BED4)
+## At runtime pipeline.sh converts this BED to Picard interval_list using
+## `gatk BedToIntervalList` against the user-supplied reference.
+2	25000000	25001000	toy_target_1
+2	25500000	25501000	toy_target_2
+2	26000000	26001000	toy_target_3
+2	30000000	30001000	toy_target_4
+2	30500000	30501000	toy_target_5

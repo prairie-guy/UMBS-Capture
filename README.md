@@ -1,11 +1,152 @@
-# Code Repo (Workflow 4)
+# UBS-seq Capture Pipeline
 
-Placeholder for the representative GitHub repo that will accompany the paper.
+Companion code for the UBS-seq capture-methylation paper (citation: in
+preparation). This repository contains a single, transparent, end-to-end
+bash pipeline that takes paired-end FASTQ files through the same processing
+chain used for the published analyses — adapter trimming, bisulfite-aware
+alignment, duplicate removal, methylation calling, capture-panel QC, and a
+reported per-sample bisulfite-conversion-efficiency proxy.
 
-Scope: a cleaned-up, self-contained version of the core UMBS-seq pipeline (see [`../pipeline/`](../pipeline/)) that a reader can clone and run on a small example dataset.
+This pipeline is intentionally minimal and **didactic, not production**. An
+experienced bioinformatician can clone it, read it top-to-bottom, run it on
+the bundled toy data, and adapt the steps for their own data.
 
-Likely contents when populated:
-- `environment.yaml` — exact conda env used.
-- `pipeline.sh` or Snakemake/Nextflow file — single-command pipeline.
-- `examples/` — small test dataset + expected outputs.
-- `README.md` — install + run + citation.
+## Pipeline
+
+```mermaid
+flowchart LR
+    A[paired-end<br/>FASTQ]:::input --> B[trim<br/><sub>cutadapt</sub>]:::step
+    B --> U{panel?}:::branch
+    U -- avida --> C[umi_extract<br/><sub>sed</sub>]:::step
+    U -- twist --> D
+    C --> D[map<br/><sub>hisat-3n</sub>]:::step
+    D --> E[mark_duplicates<br/><sub>GATK</sub>]:::step
+    E --> F[dedup<br/><sub>samtools</sub>]:::step
+    F --> G[conv_unconv3n<br/><sub>hisat-3n-table</sub>]:::step
+    F --> H[capture_metrics<br/><sub>GATK HsMetrics</sub>]:::step
+    F --> I[gc_bias<br/><sub>GATK GcBias</sub>]:::step
+    F --> J[insert_size<br/><sub>GATK InsertSize</sub>]:::step
+    F --> K[coverage<br/><sub>mosdepth</sub>]:::step
+    G --> L[conversion_efficiency<br/><sub>CHH non-conv %</sub>]:::output
+
+    classDef input fill:#cfe8ff,stroke:#1f6feb,color:#0b3a6f,stroke-width:2px
+    classDef step fill:#eef6ff,stroke:#1f6feb,color:#0b3a6f
+    classDef branch fill:#fff4cc,stroke:#b08800,color:#5b4500,stroke-width:2px
+    classDef output fill:#d4f4dd,stroke:#1a7f37,color:#0a4a1a,stroke-width:2px
+```
+
+## Setup
+
+The pipeline runs in a single conda environment (`environment.yaml`) that
+pins all third-party tools to the versions used in the paper.
+
+```bash
+git clone <repo-url> code_repo
+cd code_repo
+mamba env create -f environment.yaml
+mamba activate code_repo
+```
+
+You also need a **hisat-3n index for GRCh38** and the matching reference
+FASTA. These are *not* shipped with the repo. Build them once with:
+
+```bash
+hisat-3n-build --base-change C,T -p $(nproc) /path/to/GRCh38.fa /path/to/index/human
+```
+
+Then point `experiment.yaml` at those paths (see below).
+
+## Run
+
+A toy dataset of four downsampled samples (~100 K read pairs each, 2 Avida
++ 2 Twist) lives in `data/`. To execute the pipeline against the toy data:
+
+1. Open `examples/experiment_avida.yaml` and edit the two `USER-SUPPLIED`
+   reference paths so they point at your local hisat-3n index and FASTA.
+2. Run:
+
+```bash
+bash pipeline.sh examples/experiment_avida.yaml
+```
+
+Outputs land in `workspace/` (gitignored). The Twist branch is exercised by:
+
+```bash
+bash pipeline.sh examples/experiment_twist.yaml
+```
+
+Useful flags:
+
+```bash
+bash pipeline.sh examples/experiment_avida.yaml --start-from dedup
+bash pipeline.sh examples/experiment_avida.yaml --sample AV-toy-1
+bash pipeline.sh examples/experiment_avida.yaml --threads 8
+```
+
+## Adapting to your own data
+
+Edit one file: `examples/experiment_avida.yaml` (or copy it to a new name).
+The schema is:
+
+```yaml
+experiment:
+  id: <run name>
+  panel: avida | twist        # 'avida' enables UMI extraction
+  dna_type: cfdna | gdna
+  near_distance: 250 | 500    # CollectHsMetrics; 500 for Twist gDNA, 250 otherwise
+
+reference:
+  hisat3n_index: <path>
+  fasta: <path>
+  panel_intervals: <path-to-bed>   # BED; converted to interval_list at runtime
+  promoter_bed: ''                 # optional: mosdepth promoter coverage
+  cpg_bed: ''                      # optional: mosdepth CpG coverage
+
+samples:
+  - id: <sample id>
+    r1: <path-to-R1.fq.gz>
+    r2: <path-to-R2.fq.gz>
+    group: <comparator label>
+```
+
+To prepare smaller test inputs from full-size FASTQs:
+
+```bash
+bash bin/downsample.sh raw/Sample_R1.fq.gz raw/Sample_R2.fq.gz data/ 100000 13
+```
+
+Downsampling is **not** part of the pipeline; it is a separate utility.
+
+## Outputs
+
+After a successful run, `workspace/` contains:
+
+| Directory | Contents |
+|---|---|
+| `trim/` | Adapter-trimmed FASTQs and per-sample cutadapt reports |
+| `map/` | hisat-3n alignments (sorted, indexed BAM) |
+| `mark_duplicates/` | Duplicate-marked BAMs and Picard duplication metrics |
+| `dedup/` | Deduplicated BAMs (input to all downstream steps) |
+| `conv_unconv3n/` | Per-cytosine methylation tables from `hisat-3n-table` |
+| `metrics/` | GATK HsMetrics, GcBiasMetrics, InsertSizeMetrics |
+| `coverage/` | mosdepth per-region depth tables |
+| `conversion_efficiency/` | Endogenous CHH non-conversion %, per sample |
+
+## Pre-publication TODO (for repo maintainer)
+
+> ⚠️ **Do not push this repository to a public remote until these are resolved.**
+>
+> - **Vendor confirmation**: the toy panel intervals files in
+>   `examples/intervals/*.bed` are synthetic placeholders. Before release,
+>   confirm with Agilent (Avida) and Twist that real panel BED/intervals
+>   coordinates can be redistributed publicly. If not, the placeholders
+>   must remain and the README must instruct users to obtain panel files
+>   directly from the vendor.
+> - **Citation**: replace "in preparation" with the published DOI.
+> - **Repo hosting**: decide between a personal namespace and the He-lab
+>   organization on GitHub.
+
+## Citation
+
+Manuscript in preparation. Please cite this repository's DOI in the meantime
+(release on Zenodo at publication time).

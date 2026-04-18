@@ -1,0 +1,31 @@
+# Toy Twist experiment config — UMI extraction step is skipped.
+# Paper experiment of reference: UBS-seq_250603 (Twist Human Methylome Panel, cfDNA)
+# and UBS-seq_250326 (Twist gDNA, near_distance=500).
+#
+# Before running:
+#   1. mamba env create -f environment.yaml && mamba activate code_repo
+#   2. Edit `reference.hisat3n_index` and `reference.fasta` below.
+#   3. bash pipeline.sh examples/experiment_twist.yaml
+
+experiment:
+  id: twist_toy
+  panel: twist          # twist → UMI extraction step is skipped
+  dna_type: cfdna       # set to 'gdna' for Twist gDNA experiments
+  near_distance: 250    # 250 for Twist cfDNA; 500 for Twist gDNA
+
+reference:
+  hisat3n_index: /path/to/reference/hisat3n/human/human   # USER-SUPPLIED
+  fasta: /path/to/reference/fasta/human.fa                # USER-SUPPLIED
+  panel_intervals: examples/intervals/twist_toy.bed   # BED4; converted to interval_list at runtime
+  promoter_bed: ''
+  cpg_bed: ''
+
+samples:
+  - id: TW-toy-1
+    r1: data/TW-toy-1_R1.fq.gz
+    r2: data/TW-toy-1_R2.fq.gz
+    group: cfDNA_UMBS
+  - id: TW-toy-2
+    r1: data/TW-toy-2_R1.fq.gz
+    r2: data/TW-toy-2_R2.fq.gz
+    group: cfDNA_EMseq

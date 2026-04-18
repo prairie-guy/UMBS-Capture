@@ -1,0 +1,33 @@
+# Pipeline outputs (regenerable from raw data + experiment.yaml)
+workspace/
+
+# Local experiment configs — convention: prefix with `.` to keep out of git
+.experiment*.yaml
+
+# Stray output dirs if pipeline.sh is invoked from the repo root manually
+trim/
+map/
+mark_duplicates/
+dedup/
+conv_unconv3n/
+metrics/
+coverage/
+conversion_efficiency/
+
+# Large intermediate / output formats anywhere in the tree
+*.bam
+*.bai
+*.sam
+*.fa.fai
+*.dict
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp

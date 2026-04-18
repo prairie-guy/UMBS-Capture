@@ -1,0 +1,18 @@
+## PLACEHOLDER — NOT REAL VENDOR DATA
+##
+## This is a synthetic toy panel BED for demonstrating the pipeline only.
+## DO NOT use these intervals for any real analysis. The real Twist Human
+## Methylome Panel intervals are vendor IP and have not been confirmed
+## redistributable; see PLAN.md / README.md "Pre-publication TODO".
+##
+## Format: chrom<TAB>start<TAB>end<TAB>name (BED4)
+## At runtime pipeline.sh converts this BED to Picard interval_list using
+## `gatk BedToIntervalList` against the user-supplied reference.
+2	25000000	25001500	toy_target_1
+2	25500000	25501500	toy_target_2
+2	26000000	26001500	toy_target_3
+2	26500000	26501500	toy_target_4
+2	27000000	27001500	toy_target_5
+2	30000000	30001500	toy_target_6
+2	30500000	30501500	toy_target_7
+2	31000000	31001500	toy_target_8

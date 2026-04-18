@@ -1,54 +1,145 @@
 # code_repo — Plan
 
+> Last updated: 2026-04-18. This plan was approved on 2026-04-18; the original planning-phase content (open questions, runner trade-offs) has been replaced with the agreed implementation plan. See git history for the prior version.
+
 ## Goal
 
-Produce a cleaned-up, self-contained, publicly releasable GitHub repo that accompanies the paper. A reader should be able to `git clone`, install the environment, and run the pipeline on a small example dataset to reproduce representative outputs.
+Build the public, paper-companion GitHub repository for the UBS Capture Article. Purpose is **didactic, not production**: a journal reviewer (or any experienced bioinformatician) clones the repo, reads README + iconogram, runs the pipeline on bundled toy data, and understands the exact processing chain used in the paper. They then adapt it for their own use.
 
 ## Why a separate repo
 
-The per-experiment notebooks in `~/uofc_data/ubs_seq/Projects/UBS-seq_*/workspace/ubs_seq.ipynb` are the ground truth but are monolithic (794 cells), include absolute paths, and reference raw data not suitable for public release. `code_repo/` assembles a distilled, portable version.
+Per-experiment notebooks (`UBS-seq_*/workspace/ubs_seq.ipynb`) are the ground truth but are monolithic, contain absolute paths, and reference raw data not suitable for public release. `code_repo/` distills the core pipeline into a portable form driven by a single `experiment.yaml` config.
 
 ## Scope
 
 **In scope:**
-- Core pipeline from fastq → methylation calls + panel metrics.
-- Single runnable entry point (Snakemake, Nextflow, or shell — see open question).
-- Pinned environment (`environment.yaml` from the 250427 experiment as the canonical version).
-- Small example dataset (downsampled fastq for a couple of samples) + expected outputs.
-- README with install, run, and citation instructions.
+- 11-step pipeline from fastq → methylation calls + per-sample QC metrics + conversion efficiency.
+- Single bash entry point: `pipeline.sh experiment.yaml`.
+- Conda-only environment (`environment.yaml`), pinned to versions used in the paper.
+- Toy fastqs (~60 MB total), toy intervals files, two toy `experiment.yaml` examples (Avida + Twist).
+- README with Mermaid iconogram, setup, run, citation, and a pre-publication checklist.
+- Pipeline output is sufficient to regenerate every figure in the paper.
 
 **Out of scope:**
-- Alternative dedup comparisons (UMI vs coordinate) — those stay as supplementary.
-- Figure generation — lives in the paper-assembly repo, not the pipeline repo.
-- Full raw-data distribution — goes in `genetype_repo/`.
+- Figure-rendering code (the prior UMBS and ultrafast-bisulfite papers also did not ship figure code).
+- Reference genome / hisat-3n indices (user-supplied; paths in `experiment.yaml`).
+- In-pipeline downsampling — provided as a separate utility (`bin/downsample.sh`), not a pipeline step.
+- UMI-based deduplication comparison (supplementary methods, separate work).
+- Spike-in alignment — paper uses endogenous CHH non-conversion (PROJECT.md decision #10).
 
-## Approach
+## Repo layout (target)
 
-1. Extract the authoritative pipeline commands from `UBS-seq_250427/workspace/ubs_seq.ipynb`. The per-experiment [`methods/outlines/`](../methods/outlines/) files in this repo already summarize them; use those as the starting point.
-2. Draft a pipeline-runner scaffold (shell or Snakemake — see open question).
-3. Copy a minimal example dataset into `examples/` (downsampled, public-safe reads). Verify the pipeline runs end-to-end on the example.
-4. Write `environment.yaml` by pinning from the 250427 conda env.
-5. Write the public-facing `README.md` (install, run, citation).
-6. Decide on the external-facing repo name + visibility, push to its own GitHub repo (not inside this one).
+```
+code_repo/
+├── README.md                # Public-facing: setup, run, citation, iconogram
+├── PLAN.md                  # This file
+├── STATUS.md                # Internal status / build progress
+├── pipeline.sh              # Single entry point — bash; UMI branch chosen by panel
+├── environment.yaml         # Pinned conda env (bio tools + python helpers)
+├── bin/
+│   ├── parse_experiment.py  # Reads experiment.yaml → exports shell vars
+│   ├── conversion_efficiency.py  # Final step: CHH non-conversion %
+│   └── downsample.sh        # Standalone utility (NOT part of pipeline)
+├── examples/
+│   ├── experiment_avida.yaml    # Toy Avida config (panel: avida → UMI on; NEAR_DISTANCE 250)
+│   ├── experiment_twist.yaml    # Toy Twist config (panel: twist → UMI off; NEAR_DISTANCE 500)
+│   └── intervals/
+│       ├── avida_toy.intervals
+│       └── twist_toy.intervals
+├── data/                    # Toy fastqs (committed, ~60 MB total)
+├── workspace/               # Pipeline outputs — gitignored
+└── .gitignore
+```
 
-## Source references
+## experiment.yaml schema
 
-- Pipeline command reference: [`../PROJECT.md`](../PROJECT.md) "Pipeline Commands (Compact Reference)" section.
-- Per-experiment parameters: [`../methods/outlines/`](../methods/outlines/).
-- Ground-truth notebook: `~/uofc_data/ubs_seq/Projects/UBS-seq_250427/workspace/ubs_seq.ipynb`.
-- Environment: `~/uofc_data/ubs_seq/Projects/UBS-seq_250427/environment.yaml`.
+Single config file drives the pipeline. No `processing:` block; processing knobs are derived from `panel:` or supplied via `reference:`. The pipeline processes whatever fastqs are listed under `samples:` as-is.
 
-## Open questions
+```yaml
+experiment:
+  id: avida_toy
+  panel: avida              # avida | twist  → drives UMI extraction (avida=yes, twist=no)
+  dna_type: cfdna           # cfdna | gdna (informational)
+  near_distance: 250        # CollectHsMetrics; 250 for Avida & Twist-cfDNA, 500 for Twist-gDNA
 
-- **Pipeline runner**: Snakemake vs. Nextflow vs. plain shell script? Shell is simplest; Snakemake is the common bioinformatics choice. Decide before step 2.
-- **Example dataset**: use the downsampled 2.5M-read Avida fastq, or a smaller (~100K-read) toy dataset? Bigger = more realistic but slower for readers to run.
-- **Spike-in references**: include fasta files in the repo, or link to external downloads? They're small (<1 MB each) so probably include.
-- **Target hosting**: new standalone GitHub repo under `prairie-guy/`, or under the He-lab org? Affects citation.
+reference:
+  hisat3n_index: /path/to/reference/hisat3n/human/human   # user-provided
+  fasta: /path/to/reference/fasta/human.fa
+  panel_intervals: examples/intervals/avida_toy.intervals
+  promoter_bed: /path/to/promoters.bed                    # optional; mosdepth
+  cpg_bed: /path/to/cpg_islands.bed                       # optional; mosdepth
+
+samples:
+  - id: AV-toy-1
+    r1: data/AV-toy-1_R1.fq.gz
+    r2: data/AV-toy-1_R2.fq.gz
+    group: cfDNA_UMBS
+```
+
+## Pipeline steps
+
+`pipeline.sh experiment.yaml [--start-from STEP] [--sample SAMPLE]`. UMI extraction is built into the script and gated by `panel == avida`.
+
+| # | Step | Tool | Conditional |
+|---|---|---|---|
+| 1 | trim | cutadapt 5.1 | always |
+| 2 | umi_extract | sed regex | panel == avida |
+| 3 | map | hisat-3n 0.0.3 | always |
+| 4 | mark_duplicates | GATK 4.6.2 | always |
+| 5 | dedup | samtools -F 1024 | always |
+| 6 | conv_unconv3n | hisat-3n-table | always |
+| 7 | capture_metrics | GATK CollectHsMetrics | always |
+| 8 | gc_bias | GATK CollectGcBiasMetrics -BS true | always |
+| 9 | insert_size | GATK CollectInsertSizeMetrics | always |
+| 10 | coverage | mosdepth | always |
+| 11 | conversion_efficiency | bin/conversion_efficiency.py | always |
+
+All step parameters mirror PROJECT.md "Pipeline Commands (Compact Reference)". Step 2 uses the `sed -E 's/(_...)..(...)..$/\1\2/'` regex from PROJECT.md §2b. Step 7 uses `--NEAR_DISTANCE` from yaml.
+
+## Figure ↔ pipeline-output mapping
+
+The 11-step pipeline produces the data needed for every figure family currently in `figures/`:
+
+| Figure family | Produced by step |
+|---|---|
+| Background_CHH_Depth_2_Percent | 11 (post-process of 6) |
+| Median/Percent Base Coverage Depth | 7 |
+| Mean CpG Read Coverage Depth | 7 (PER_TARGET_COVERAGE) |
+| Mean Promoter Coverage Depth | 10 (mosdepth -b promoter.bed) |
+| Fold_80_Base_Penalty | 7 |
+| Normalized_GC_Coverage | 8 |
+| Median/Histogram Insert Length | 9 |
+| Duplication_Rate | 4 (.metrics) |
+
+## Environment
+
+Conda-only. Single `environment.yaml` mirrors `UBS-seq_250603/environment.yaml` and adds `pyyaml` + `polars` for Python helpers. Setup is one command:
+
+```bash
+mamba env create -f environment.yaml && mamba activate code_repo
+```
+
+Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4.6.2.0, mosdepth 0.3.10, htslib (bgzip), python 3.12.11, pyyaml, polars.
+
+## Reference artifacts
+
+- Template pipeline (5-step shell): `~/uofc_data/ubs_seq/Projects/UBS-seq_260308_chenyou/pipeline.sh`
+- Source-of-truth notebook: `~/uofc_data/ubs_seq/Projects/UBS-seq_250603/workspace/ubs_seq.ipynb`
+- Pinned env source: `~/uofc_data/ubs_seq/Projects/UBS-seq_250603/environment.yaml`
+- Compact pipeline reference: [`../PROJECT.md`](../PROJECT.md) §"Pipeline Commands (Compact Reference)" + §"Key Decisions"
+- Per-experiment outlines: [`../methods/outlines/`](../methods/outlines/)
+
+## Pre-publication checklist (block public push)
+
+- [ ] **Confirm panel intervals redistribution**: get written confirmation from Agilent (Avida) and Twist that `examples/intervals/*.intervals` files can be redistributed publicly. Until confirmed, the toy intervals files must NOT be pushed to a public remote.
+- [ ] Decide final repo name + hosting (`prairie-guy/` vs He-lab org).
+- [ ] Replace "citation: in preparation" once paper DOI is assigned.
 
 ## Delivery checklist
 
-- [ ] `code_repo/pipeline.{sh,smk,nf}` runs end-to-end on the example dataset.
-- [ ] `code_repo/environment.yaml` installs cleanly on a fresh machine.
-- [ ] `code_repo/examples/` contains small input data + expected outputs.
-- [ ] `code_repo/README.md` covers install, run, citation.
-- [ ] External GitHub repo created and pushed.
+- [ ] `pipeline.sh` runs end-to-end on bundled toy data via `examples/experiment_avida.yaml` and `examples/experiment_twist.yaml`.
+- [ ] `environment.yaml` installs cleanly on a fresh machine.
+- [ ] `data/` contains small toy fastqs; `.gitignore` excludes all `workspace/` artifacts.
+- [ ] `README.md` covers setup, run, adapt, citation, and includes the Mermaid iconogram.
+- [ ] Pre-publication checklist resolved.
+- [ ] External standalone GitHub repo created and pushed.
