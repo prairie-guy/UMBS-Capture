@@ -135,6 +135,18 @@ trimmed_r1() {
         echo "${TRIM_DIR}/${sample}_R1.fq.gz"
     fi
 }
+
+# Fail fast if a required input is missing or empty. Saves the user from
+# cryptic samtools/gatk errors mid-step (e.g. when --start-from is misused
+# or a previous run was interrupted).
+require_input() {
+    local path="$1"; local step="$2"; local sample="$3"
+    if [[ ! -s "$path" ]]; then
+        echo "ERROR [$step] required input missing or empty for $sample: $path" >&2
+        echo "       (did a previous step finish? try re-running without --start-from)" >&2
+        exit 1
+    fi
+}
 trimmed_r2() {
     local sample="$1"
     if [[ "$EXP_PANEL" == "avida" ]]; then
@@ -181,6 +193,7 @@ step_umi_extract() {
         for read in R1 R2; do
             local in="${TRIM_DIR}/${sample}_${read}.fq.gz"
             local out="${TRIM_DIR}/${sample}_${read}.umi.fq.gz"
+            require_input "$in" umi_extract "$sample"
             log "UMI extract $sample $read"
             zcat "$in" | sed -E 's/(_...)..(...)..$/\1\2/' | gzip > "$out"
         done
@@ -196,6 +209,8 @@ step_map() {
     for sample in "${SAMPLES[@]}"; do
         local r1; r1=$(trimmed_r1 "$sample")
         local r2; r2=$(trimmed_r2 "$sample")
+        require_input "$r1" map "$sample"
+        require_input "$r2" map "$sample"
         log "Aligning $sample with hisat-3n"
         hisat-3n --index "$REF_HISAT3N_INDEX" -p "$THREADS" \
             --base-change C,T --mp 8,2 --no-spliced-alignment \
@@ -220,6 +235,7 @@ step_mark_duplicates() {
     mkdir -p "$MARK_DIR"
     export _JAVA_OPTIONS="-Xmx8g"
     for sample in "${SAMPLES[@]}"; do
+        require_input "${MAP_DIR}/${sample}.bam" mark_duplicates "$sample"
         log "Mark duplicates: $sample"
         gatk AddOrReplaceReadGroups \
             -I "${MAP_DIR}/${sample}.bam" \
@@ -245,6 +261,7 @@ step_dedup() {
     log "=== Step: dedup ==="
     mkdir -p "$DEDUP_DIR"
     for sample in "${SAMPLES[@]}"; do
+        require_input "${MARK_DIR}/${sample}.bam" dedup "$sample"
         log "Dedup $sample"
         samtools view -@ "$THREADS" -h -b -F 1024 \
             "${MARK_DIR}/${sample}.bam" -o "${DEDUP_DIR}/${sample}.bam"
@@ -259,6 +276,7 @@ step_conv_unconv3n() {
     log "=== Step: conv_unconv3n ==="
     mkdir -p "$CONV_DIR"
     for sample in "${SAMPLES[@]}"; do
+        require_input "${DEDUP_DIR}/${sample}.bam" conv_unconv3n "$sample"
         log "Methylation table: $sample"
         samtools view -e "rlen<100000" -h "${DEDUP_DIR}/${sample}.bam" | \
             hisat-3n-table -p "$THREADS" --unique-only \
@@ -306,6 +324,7 @@ step_capture_metrics() {
     export _JAVA_OPTIONS="-Xmx8g"
     ensure_interval_list
     for sample in "${SAMPLES[@]}"; do
+        require_input "${DEDUP_DIR}/${sample}.bam" capture_metrics "$sample"
         log "CollectHsMetrics: $sample"
         gatk CollectHsMetrics \
             -I "${DEDUP_DIR}/${sample}.bam" \
@@ -327,6 +346,7 @@ step_gc_bias() {
     mkdir -p "$METRICS_DIR"
     export _JAVA_OPTIONS="-Xmx8g"
     for sample in "${SAMPLES[@]}"; do
+        require_input "${DEDUP_DIR}/${sample}.bam" gc_bias "$sample"
         log "CollectGcBiasMetrics: $sample"
         gatk CollectGcBiasMetrics \
             -I "${DEDUP_DIR}/${sample}.bam" -BS true \
@@ -338,18 +358,22 @@ step_gc_bias() {
 }
 
 # =============================================================================
-# Step 9: insert_size — GATK CollectInsertSizeMetrics
+# Step 9: insert_size — pysam re-pair workaround for hisat-3n TLEN bug
 # =============================================================================
+# hisat-3n writes incorrect TLEN fields, so Picard CollectInsertSizeMetrics
+# would return ~20 bp on cfDNA (true value ~166 bp). bin/insert_size.py
+# re-pairs reads and computes TLEN from reference coordinates, matching the
+# source notebook's `insert_length()` workaround.
 step_insert_size() {
     log "=== Step: insert_size ==="
     mkdir -p "$METRICS_DIR"
-    export _JAVA_OPTIONS="-Xmx8g"
     for sample in "${SAMPLES[@]}"; do
-        log "CollectInsertSizeMetrics: $sample"
-        gatk CollectInsertSizeMetrics \
-            -I "${DEDUP_DIR}/${sample}.bam" \
-            -O "${METRICS_DIR}/${sample}.insert_size.metrics" \
-            -H "${METRICS_DIR}/${sample}.insert_size.histogram.pdf"
+        require_input "${DEDUP_DIR}/${sample}.bam" insert_size "$sample"
+        log "Insert size (pysam re-pair): $sample"
+        python "${REPO_ROOT}/bin/insert_size.py" \
+            --sample "$sample" \
+            --bam "${DEDUP_DIR}/${sample}.bam" \
+            --output "${METRICS_DIR}/${sample}.insert_size.tsv"
     done
 }
 
@@ -364,6 +388,7 @@ step_coverage() {
     [[ -f "$panel_bed" ]] || panel_bed="$REF_PANEL_INTERVALS"
 
     for sample in "${SAMPLES[@]}"; do
+        require_input "${DEDUP_DIR}/${sample}.bam" coverage "$sample"
         log "mosdepth (panel) $sample"
         mosdepth -t "$THREADS" -b "$panel_bed" \
             "${COVERAGE_DIR}/${sample}.panel" "${DEDUP_DIR}/${sample}.bam"
@@ -390,6 +415,7 @@ step_conversion_efficiency() {
     log "=== Step: conversion_efficiency ==="
     mkdir -p "$EFF_DIR"
     for sample in "${SAMPLES[@]}"; do
+        require_input "${CONV_DIR}/${sample}.tsv.gz" conversion_efficiency "$sample"
         log "Conversion efficiency: $sample"
         python "${REPO_ROOT}/bin/conversion_efficiency.py" \
             --sample "$sample" \

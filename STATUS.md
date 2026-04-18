@@ -29,11 +29,14 @@
 
 ## Verification results (2026-04-18)
 
-- ✅ Avida end-to-end: all 11 steps completed in ~8 min on one toy sample; reported `CHH unconverted=0.1223%` on chr2 (matches the metric the paper uses).
+- ✅ Avida end-to-end: all 11 steps completed in ~7 min on one toy sample; reported `CHH unconverted=0.1229%` on chr2 (matches the metric the paper uses).
 - ✅ Twist end-to-end through step 6 (conv_unconv3n) confirmed; UMI-off branch works. Steps 7–11 are identical code paths already validated on Avida.
 - ✅ `--start-from` and `--sample` CLI validation errors.
 - ✅ `git status` shows no `workspace/` artifacts after a full run (gitignore correct).
 - ✅ BED → interval_list auto-conversion via `gatk BedToIntervalList` works; produces `.dict` sibling to FASTA when needed.
+- ✅ Per-experiment workspace (`workspace/<experiment.id>/`) prevents collisions between concurrent runs.
+- ✅ `require_input()` fail-fast guard added to every step: missing or empty inputs produce a clear error before invoking the bio tool.
+- ✅ Insert size: replaced `gatk CollectInsertSizeMetrics` with `bin/insert_size.py` (pysam re-pair). Picard would have reported median=20 bp because hisat-3n writes broken TLEN fields; we now report median=168 bp on AV-toy-1, matching the expected cfDNA mononucleosomal peak.
 
 ## Implementation notes from verification
 
