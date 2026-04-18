@@ -69,7 +69,7 @@ A toy dataset of four downsampled samples (~100 K read pairs each, 2 Avida
 bash pipeline.sh examples/experiment_avida.yaml
 ```
 
-Outputs land in `workspace/` (gitignored). The Twist branch is exercised by:
+Outputs land in `workspace/<experiment.id>/` (gitignored). Each experiment.yaml writes to its own subdir, so two concurrent runs (e.g. an Avida run and a Twist run) cannot clobber each other. The Twist branch is exercised by:
 
 ```bash
 bash pipeline.sh examples/experiment_twist.yaml

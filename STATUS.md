@@ -49,9 +49,13 @@ See [`PLAN.md`](PLAN.md) "Pre-publication checklist". The biggest one: vendor co
 
 Toy fastqs total ~95 MB (4 samples × R1/R2 × ~12 MB). Within GitHub's comfort zone but on the larger side for a paper-companion repo. If a reviewer flags this, drop to 50K read pairs (~50 MB total) — rerun `bin/downsample.sh` with `READS=50000`.
 
-## Pre-publication blockers
+## Pre-promotion cleanup (before splitting into its own repo)
 
-See [`PLAN.md`](PLAN.md) "Pre-publication checklist". The biggest one: vendor confirmation for redistributing panel intervals files. Until that's resolved, do NOT push the repo to a public remote.
+See [`PLAN.md`](PLAN.md) "Pre-promotion cleanup" for the full list. Quick must-dos:
+- Delete `.experiment*.yaml` local test configs (gitignored, but scrub before any export).
+- Delete `workspace/`.
+- Confirm `examples/experiment_*.yaml` shipping paths say `/path/to/reference/...` only — no machine-specific `/home/cdaniels/` paths leaked in.
+- Smoke-test on a clean clone (mamba env, edit yaml, run pipeline).
 
 ## Blocked
 

@@ -135,6 +135,18 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
 - [ ] Decide final repo name + hosting (`prairie-guy/` vs He-lab org).
 - [ ] Replace "citation: in preparation" once paper DOI is assigned.
 
+## Pre-promotion cleanup (before splitting `code_repo/` into its own repo)
+
+When promoting this subdirectory into a standalone public repo, scrub anything specific to the paper-assembly environment. The public-facing artifact should look like a fresh, self-contained project — not a slice of someone's working tree.
+
+- [ ] Delete all local test configs: `code_repo/.experiment*.yaml` (gitignored, but check anyway with `ls -la code_repo/`).
+- [ ] Delete `code_repo/workspace/` (pipeline outputs) — gitignored, but scrub before any tarball/export.
+- [ ] Strip machine-specific reference paths from `examples/experiment_*.yaml` — the committed versions must say `/path/to/reference/...` (USER-SUPPLIED), not `/home/cdaniels/...`.
+- [ ] Re-verify `.gitignore` still hides `workspace/`, `.experiment*.yaml`, `*.bam`, etc. in the fresh repo.
+- [ ] Remove references to the parent paper-assembly project: `PLAN.md` and `STATUS.md` in this directory are internal-only; decide whether to strip them down or drop them entirely in the public repo (they reference `../PROJECT.md` and session-workflow paths that won't exist outside the assembly repo).
+- [ ] Smoke-test the promoted repo on a clean clone: `mamba env create`, edit yaml to point at local references, `bash pipeline.sh`. Confirm there are no implicit dependencies on files outside the repo.
+- [ ] Confirm toy fastq data is present (~95 MB under GitHub limits) or decide to host elsewhere (Zenodo release).
+
 ## Delivery checklist
 
 - [ ] `pipeline.sh` runs end-to-end on bundled toy data via `examples/experiment_avida.yaml` and `examples/experiment_twist.yaml`.

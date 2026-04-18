@@ -110,7 +110,9 @@ if [[ "$step_valid" == "false" ]]; then
 fi
 
 # --- Workspace layout --------------------------------------------------------
-WORKSPACE="${REPO_ROOT}/workspace"
+# Per-experiment subdir prevents concurrent runs of different experiment.yaml
+# files from clobbering each other's intermediate BAMs.
+WORKSPACE="${REPO_ROOT}/workspace/${EXP_ID}"
 TRIM_DIR="${WORKSPACE}/trim"
 MAP_DIR="${WORKSPACE}/map"
 MARK_DIR="${WORKSPACE}/mark_duplicates"
