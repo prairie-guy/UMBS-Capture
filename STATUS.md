@@ -5,16 +5,21 @@
 ## Done
 
 - Skeleton directory + placeholder README.
-- `PLAN.md` drafted.
+- `PLAN.md` drafted (goal, scope, approach, source references, open questions, delivery checklist).
 
 ## In progress
 
 - Nothing yet — planning phase.
 
-## Next
+## Next (session-start checklist)
 
-- Answer the four open questions in [`PLAN.md`](PLAN.md) (runner choice, example dataset size, spike-ins, hosting).
-- Extract pipeline commands from `UBS-seq_250427/workspace/ubs_seq.ipynb` into a runnable scaffold.
+1. Re-read [`PLAN.md`](PLAN.md) top-to-bottom.
+2. Answer the four open questions in the plan:
+   - Pipeline runner: Snakemake vs. Nextflow vs. plain shell?
+   - Example-dataset size: downsampled 2.5M-read Avida fastq or ~100K-read toy set?
+   - Spike-in references: include in repo or link to external?
+   - Hosting: standalone repo under `prairie-guy/` or under the He-lab org?
+3. After decisions: begin extracting pipeline commands from `UBS-seq_250427/workspace/ubs_seq.ipynb` into a runnable scaffold.
 
 ## Blocked
 
