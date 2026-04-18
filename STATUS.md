@@ -1,6 +1,6 @@
 # code_repo — Status
 
-> Last updated: 2026-04-18.
+Last updated: 2026-04-18.
 
 ## Done
 
