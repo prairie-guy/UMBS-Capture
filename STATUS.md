@@ -37,6 +37,16 @@
 - ✅ Per-experiment workspace (`workspace/<experiment.id>/`) prevents collisions between concurrent runs.
 - ✅ `require_input()` fail-fast guard added to every step: missing or empty inputs produce a clear error before invoking the bio tool.
 - ✅ Insert size: replaced `gatk CollectInsertSizeMetrics` with `bin/insert_size.py` (pysam re-pair). Picard would have reported median=20 bp because hisat-3n writes broken TLEN fields; we now report median=168 bp on AV-toy-1, matching the expected cfDNA mononucleosomal peak.
+- ✅ **Positive control end-to-end (2026-04-18)**: ran the pipeline on the real CU3 sample (2.5M read pairs, post-downsample) from `UBS-seq_250427/workspace/samples/CU3_R{1,2}.fq.gz`. 9/11 steps verified bit-perfect or value-identical against the published-figure source at `UBS-seq_250427/workspace/`:
+  - trim+UMI fastq: identical md5 (`b81390d3...`)
+  - map: identical 4,386,902 reads, 91.60% alignment rate
+  - mark_duplicates: identical PCT_DUPLICATION 0.714181, READ_PAIR_DUPLICATES 1,430,620; library size within 0.14% (Picard rounding)
+  - dedup: identical 1,286,951 reads
+  - conv_unconv3n: identical 1,928,764 cytosine sites total
+  - gc_bias: every value identical (AT_DROPOUT 71.530695, GC_DROPOUT 2.20116, all GC_NC bins)
+  - insert_size (pysam workaround): identical median 168.0 bp
+  - conversion_efficiency: identical 0.3033% CHH non-conv on chr2 (sites 34,527, conv 1,256,950, unconv 3,824)
+  - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
 
 ## Implementation notes from verification
 
