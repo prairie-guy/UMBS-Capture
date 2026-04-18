@@ -61,13 +61,22 @@ Then point `experiment.yaml` at those paths (see below).
 A toy dataset of four downsampled samples (~100 K read pairs each, 2 Avida
 + 2 Twist) lives in `data/`. To execute the pipeline against the toy data:
 
-1. Open `examples/experiment_avida.yaml` and edit the two `USER-SUPPLIED`
-   reference paths so they point at your local hisat-3n index and FASTA.
-2. Run:
+1. **Copy** `examples/experiment_avida.yaml` to `.experiment_<your-id>.yaml`
+   (leading dot — the `.experiment*.yaml` pattern is gitignored, so your
+   machine-specific paths cannot leak into git):
+   ```bash
+   cp examples/experiment_avida.yaml .experiment_local.yaml
+   ```
+2. Edit `.experiment_local.yaml` and replace the two `USER-SUPPLIED`
+   reference paths with your local hisat-3n index and FASTA.
+3. Run:
 
 ```bash
-bash pipeline.sh examples/experiment_avida.yaml
+bash pipeline.sh .experiment_local.yaml
 ```
+
+The pipeline validates reference paths up-front and exits with a clear
+error if it finds the placeholder `/path/to/...` defaults.
 
 Outputs land in `workspace/<experiment.id>/` (gitignored). Each experiment.yaml writes to its own subdir, so two concurrent runs (e.g. an Avida run and a Twist run) cannot clobber each other. The Twist branch is exercised by:
 

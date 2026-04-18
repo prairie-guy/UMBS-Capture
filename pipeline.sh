@@ -73,6 +73,36 @@ eval "$(python "${REPO_ROOT}/bin/parse_experiment.py" "$EXPERIMENT_YAML")"
 
 THREADS="${THREADS_OVERRIDE:-$(nproc)}"
 
+# --- Validate references up-front --------------------------------------------
+# Catches placeholder /path/to/... before we burn 10 seconds on trim/UMI.
+validate_references() {
+    local ok=true
+    if [[ ! -f "${REF_HISAT3N_INDEX}.3n.CT.1.ht2" && ! -f "${REF_HISAT3N_INDEX}.1.ht2" ]]; then
+        echo "ERROR: hisat-3n index not found at: $REF_HISAT3N_INDEX" >&2
+        echo "       expected files like ${REF_HISAT3N_INDEX}.3n.CT.1.ht2" >&2
+        ok=false
+    fi
+    if [[ ! -f "$REF_FASTA" ]]; then
+        echo "ERROR: reference FASTA not found at: $REF_FASTA" >&2
+        ok=false
+    fi
+    local panel="${REPO_ROOT}/${REF_PANEL_INTERVALS}"
+    [[ -f "$panel" ]] || panel="$REF_PANEL_INTERVALS"
+    if [[ ! -f "$panel" ]]; then
+        echo "ERROR: panel_intervals not found at: $REF_PANEL_INTERVALS" >&2
+        ok=false
+    fi
+    if [[ "$ok" != "true" ]]; then
+        echo "" >&2
+        echo "Edit your experiment.yaml's 'reference:' block to point at real local paths." >&2
+        echo "TIP: copy examples/experiment_*.yaml to .experiment_<id>.yaml (the leading" >&2
+        echo "     dot is gitignored) and edit the copy, so your machine paths don't leak" >&2
+        echo "     into git." >&2
+        exit 1
+    fi
+}
+validate_references
+
 # Sanitize a sample id for use in shell variable names (matches parse_experiment.py)
 sanitize() { printf '%s' "$1" | tr -c 'A-Za-z0-9_' '_'; }
 
