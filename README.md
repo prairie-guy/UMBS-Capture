@@ -70,7 +70,8 @@ Then point `experiment.yaml` at those paths (see below).
 ## Run
 
 A toy dataset of four downsampled samples (~100 K read pairs each, 2 Avida
-+ 2 Twist) lives in `data/`. To execute the pipeline against the toy data:
++ 2 Twist; ~95 MB total) lives in `data/`. To execute the pipeline against
+the toy data:
 
 1. Open `examples/experiment_avida.yaml` and edit the two `USER-SUPPLIED`
    reference paths so they point at your local hisat-3n index and FASTA.

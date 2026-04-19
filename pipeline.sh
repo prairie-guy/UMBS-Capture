@@ -5,7 +5,7 @@ set -euo pipefail
 # UBS-seq Capture Pipeline
 #
 # Single-entry-point bash pipeline driven by an experiment.yaml config.
-# Adapts the source-of-truth notebook (UBS-seq_250603) into a portable form.
+# Adapts the lab's source-of-truth notebook into a portable form.
 #
 # Usage:
 #   bash pipeline.sh experiment.yaml [--start-from STEP] [--sample SAMPLE]

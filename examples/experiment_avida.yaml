@@ -2,7 +2,7 @@
 # Paper experiment of reference: UBS-seq_250427 (Agilent Avida 3400 DMRCancer Panel).
 #
 # Before running:
-#   1. mamba env create -f environment.yaml && mamba activate code_repo
+#   1. mamba env create -f environment.yaml && mamba activate umbs_capture
 #   2. Edit `reference.hisat3n_index` and `reference.fasta` below to point
 #      at YOUR locally-built GRCh38 hisat-3n index and matching FASTA.
 #   3. (Optional) point promoter_bed and cpg_bed at your annotation files.

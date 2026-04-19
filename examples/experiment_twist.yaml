@@ -3,7 +3,7 @@
 # and UBS-seq_250326 (Twist gDNA, near_distance=500).
 #
 # Before running:
-#   1. mamba env create -f environment.yaml && mamba activate code_repo
+#   1. mamba env create -f environment.yaml && mamba activate umbs_capture
 #   2. Edit `reference.hisat3n_index` and `reference.fasta` below.
 #   3. bash pipeline.sh examples/experiment_twist.yaml
 

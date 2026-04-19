@@ -6,7 +6,7 @@ fields to the BAM, so Picard's CollectInsertSizeMetrics returns nonsense
 (median ~20 bp on cfDNA which should be ~166 bp). This script re-pairs
 reads by query name and computes the template length directly from
 reference start/end coordinates (matching the convention used in the
-source notebook UBS-seq_250427/workspace/avidia.ipynb).
+source-of-truth notebook; see README acknowledgments).
 
 Output: a Picard-style two-section TSV
   ## METRICS — one row of summary statistics

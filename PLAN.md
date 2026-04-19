@@ -16,9 +16,9 @@ The lab's per-experiment Jupyter notebooks are the ground-truth analysis but are
 - 11-step pipeline from fastq → methylation calls + per-sample QC metrics + conversion efficiency.
 - Single bash entry point: `pipeline.sh experiment.yaml`.
 - Conda-only environment (`environment.yaml`), pinned to versions used in the paper.
-- Toy fastqs (~60 MB total), toy intervals files, two toy `experiment.yaml` examples (Avida + Twist).
+- Toy fastqs (~95 MB total), toy intervals files, two toy `experiment.yaml` examples (Avida + Twist).
 - README with Mermaid iconogram, setup, run, citation, and a pre-publication checklist.
-- Pipeline output is sufficient to regenerate every figure in the paper.
+- Pipeline output is sufficient to regenerate every figure family in the accompanying paper that is produced from deduplicated BAMs.
 
 **Out of scope:**
 - Figure-rendering code (the prior UMBS and ultrafast-bisulfite papers also did not ship figure code).
@@ -44,8 +44,8 @@ umbs-capture/
 │   ├── experiment_avida.yaml    # Toy Avida config (panel: avida → UMI on; NEAR_DISTANCE 250)
 │   ├── experiment_twist.yaml    # Toy Twist config (panel: twist → UMI off; NEAR_DISTANCE 500)
 │   └── intervals/
-│       ├── avida_toy.intervals
-│       └── twist_toy.intervals
+│       ├── avida_toy.bed
+│       └── twist_toy.bed
 ├── data/                    # Toy fastqs (committed, ~60 MB total)
 ├── workspace/               # Pipeline outputs — gitignored
 └── .gitignore
@@ -65,7 +65,7 @@ experiment:
 reference:
   hisat3n_index: /path/to/reference/hisat3n/human/human   # user-provided
   fasta: /path/to/reference/fasta/human.fa
-  panel_intervals: examples/intervals/avida_toy.intervals
+  panel_intervals: examples/intervals/avida_toy.bed
   promoter_bed: /path/to/promoters.bed                    # optional; mosdepth
   cpg_bed: /path/to/cpg_islands.bed                       # optional; mosdepth
 
