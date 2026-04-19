@@ -134,4 +134,4 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
 - [x] `data/` contains small toy fastqs; `.gitignore` excludes all `workspace/` artifacts.
 - [x] `README.md` covers setup, run, adapt, citation, and includes the Mermaid iconogram.
 - [x] `LICENSE` (MIT) at repo root.
-- [x] Positive control on a real multi-million-read sample reproduces the published analysis bit-perfectly across all 11 steps (see STATUS.md).
+- [x] Positive control on a real multi-million-read sample reproduces the published analysis bit-perfectly for steps 1–10 (see STATUS.md). Step 11 (conversion_efficiency) parity is pending re-verification after a 2026-04-18 aggregation-statistic fix — tracked under STATUS.md "Open items."

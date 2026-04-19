@@ -2,22 +2,43 @@
 """Compute endogenous CHH non-conversion % from a hisat-3n-table output.
 
 CHH cytosines are nearly unmethylated in mammalian genomes, so apparent
-methylation at CHH sites reflects incomplete bisulfite conversion. Per
-PROJECT.md decision #10, we report % unconverted CHH cytosines on
-chromosome 2 with depth >= 2 as the representative conversion-efficiency
-proxy.
+methylation at CHH sites reflects incomplete bisulfite conversion. This
+script reports the CHH non-conversion % on a representative autosome
+(default chr 2) as the conversion-efficiency proxy used in the
+accompanying paper.
 
-The hisat-3n-table TSV is per-cytosine with columns:
+Aggregation statistic (matches the source-of-truth notebook's
+`windows_unconverted` / `conv_unconverted` functions):
+
+  --window-size N (default 100):
+      Bin CHH sites into N-bp genomic windows by position (pos // N * N).
+      Per window, pool counts and compute
+          ratio_w = unconverted_w / (converted_w + unconverted_w).
+      Report the unweighted mean of per-window ratios × 100.
+
+  --window-size 0:
+      Per-site (unwindowed) mode. Compute ratio per cytosine site and
+      report the unweighted mean across sites × 100. Equivalent to
+      window_size = 1.
+
+Per-experiment defaults used for the paper figures:
+  - Avida (UBS-seq_250427):       --min-depth 2 --window-size 100
+  - Twist cfDNA (UBS-seq_250603): --min-depth 2 --window-size 100
+  - Twist gDNA (UBS-seq_250326):  --min-depth 2 --window-size 0
+
+The hisat-3n-table input TSV is per-cytosine with columns:
     ref  pos  strand  convertedBaseQualities  convertedBaseCount
     unconvertedBaseQualities  unconvertedBaseCount
 
-Context (CpG / CHG / CHH) is determined from the reference FASTA by looking
-at the two bases following the cytosine on the appropriate strand.
+Context (CpG / CHG / CHH) is determined from the reference FASTA by
+looking at the two bases following the cytosine on the appropriate
+strand.
 """
 
 import argparse
 import gzip
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 
@@ -54,7 +75,7 @@ def classify_context(seq: str, pos1: int, strand: str) -> str:
     if strand == "+":
         if pos1 + 1 > len(seq):
             return "NA"
-        b1 = seq[pos1]      # 0-based pos1 == genomic base at pos1+1, i.e. one after the C
+        b1 = seq[pos1]
         b2 = seq[pos1 + 1] if pos1 + 1 < len(seq) else "N"
     else:
         if pos1 < 3:
@@ -72,31 +93,38 @@ def classify_context(seq: str, pos1: int, strand: str) -> str:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sample", required=True)
     p.add_argument("--ref", required=True, help="Reference FASTA")
     p.add_argument("--conv-table", required=True, help="hisat-3n-table .tsv.gz")
     p.add_argument("--output", required=True)
     p.add_argument("--chrom", default="2", help="Representative chromosome (default: 2)")
-    p.add_argument("--min-depth", type=int, default=2)
+    p.add_argument("--min-depth", type=int, default=2,
+                   help="Minimum (conv+unconv) depth per site to include (default: 2)")
+    p.add_argument("--window-size", type=int, default=100,
+                   help="Genomic window size in bp for aggregation. "
+                        "Set to 0 for per-site (unwindowed) mean (default: 100)")
     args = p.parse_args()
 
     chrom_seq = load_chr_seq(Path(args.ref), args.chrom)
-
-    chh_sites = 0
-    chh_conv = 0
-    chh_unconv = 0
-
     chrom_aliases = {args.chrom, args.chrom.lstrip("chr"), f"chr{args.chrom.lstrip('chr')}"}
 
+    # Stream the TSV; keep only CHH sites on target chrom above min_depth.
+    # Accumulate either per-window (conv, unconv) sums or per-site ratios.
+    site_count = 0
+    if args.window_size > 0:
+        window_counts: dict[int, list[int]] = defaultdict(lambda: [0, 0])  # {bin: [conv, unconv]}
+    else:
+        per_site_ratios: list[float] = []
+
     with gzip.open(args.conv_table, "rt") as fh:
-        header = fh.readline()  # skip header line
+        fh.readline()  # skip header
         for line in fh:
             f = line.rstrip("\n").split("\t")
             if len(f) < 7:
                 continue
-            ref = f[0]
-            if ref not in chrom_aliases:
+            if f[0] not in chrom_aliases:
                 continue
             try:
                 pos = int(f[1])
@@ -107,27 +135,45 @@ def main() -> int:
             depth = conv + unconv
             if depth < args.min_depth:
                 continue
-            ctx = classify_context(chrom_seq, pos, f[2])
-            if ctx != "CHH":
+            if classify_context(chrom_seq, pos, f[2]) != "CHH":
                 continue
-            chh_sites += 1
-            chh_conv += conv
-            chh_unconv += unconv
 
-    total = chh_conv + chh_unconv
-    pct_unconv = 100.0 * chh_unconv / total if total else float("nan")
+            site_count += 1
+            if args.window_size > 0:
+                bin_key = (pos // args.window_size) * args.window_size
+                window_counts[bin_key][0] += conv
+                window_counts[bin_key][1] += unconv
+            else:
+                per_site_ratios.append(unconv / depth)
+
+    if args.window_size > 0:
+        if window_counts:
+            ratios = [u / (c + u) for c, u in window_counts.values() if (c + u) > 0]
+            pct_unconv = 100.0 * sum(ratios) / len(ratios) if ratios else float("nan")
+            n_units = len(ratios)
+        else:
+            pct_unconv, n_units = float("nan"), 0
+        unit_label = "CHH_Windows"
+    else:
+        pct_unconv = 100.0 * sum(per_site_ratios) / len(per_site_ratios) if per_site_ratios else float("nan")
+        n_units = len(per_site_ratios)
+        unit_label = "CHH_Sites_Mean"
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w") as out:
-        out.write("Sample\tChrom\tMin_Depth\tCHH_Sites\tCHH_Conv\tCHH_Unconv\tPct_Unconv_CHH\n")
         out.write(
-            f"{args.sample}\t{args.chrom}\t{args.min_depth}\t{chh_sites}\t"
-            f"{chh_conv}\t{chh_unconv}\t{pct_unconv:.4f}\n"
+            "Sample\tChrom\tMin_Depth\tWindow_Size\tCHH_Sites\t"
+            f"{unit_label}\tPct_Unconv_CHH\n"
+        )
+        out.write(
+            f"{args.sample}\t{args.chrom}\t{args.min_depth}\t{args.window_size}\t"
+            f"{site_count}\t{n_units}\t{pct_unconv:.4f}\n"
         )
     print(
         f"[conversion_efficiency] {args.sample} chr{args.chrom} "
-        f"CHH sites={chh_sites} unconverted={pct_unconv:.4f}%",
+        f"window_size={args.window_size} CHH sites={site_count} "
+        f"{unit_label.lower()}={n_units} unconverted={pct_unconv:.4f}%",
         file=sys.stderr,
     )
     return 0

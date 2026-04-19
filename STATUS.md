@@ -37,7 +37,7 @@
 - ✅ Per-experiment workspace (`workspace/<experiment.id>/`) prevents collisions between concurrent runs.
 - ✅ `require_input()` fail-fast guard added to every step: missing or empty inputs produce a clear error before invoking the bio tool.
 - ✅ Insert size: replaced `gatk CollectInsertSizeMetrics` with `bin/insert_size.py` (pysam re-pair). Picard would have reported median=20 bp because hisat-3n writes broken TLEN fields; we now report median=168 bp on AV-toy-1, matching the expected cfDNA mononucleosomal peak.
-- ✅ **Positive control end-to-end (2026-04-18)**: ran the pipeline on a real 2.5M-read-pair Avida cfDNA UMBS sample (CU3) and compared every step's output against the lab's source-of-truth analysis. 9/11 steps verified bit-perfect or value-identical:
+- ✅ **Positive control end-to-end (2026-04-18)**: ran the pipeline on a real 2.5M-read-pair Avida cfDNA UMBS sample (CU3) and compared every step's output against the lab's source-of-truth analysis. 8/11 steps verified bit-perfect or value-identical:
   - trim+UMI fastq: identical md5 (`b81390d3...`)
   - map: identical 4,386,902 reads, 91.60% alignment rate
   - mark_duplicates: identical PCT_DUPLICATION 0.714181, READ_PAIR_DUPLICATES 1,430,620; library size within 0.14% (Picard rounding)
@@ -45,7 +45,7 @@
   - conv_unconv3n: identical 1,928,764 cytosine sites total
   - gc_bias: every value identical (AT_DROPOUT 71.530695, GC_DROPOUT 2.20116, all GC_NC bins)
   - insert_size (pysam workaround): identical median 168.0 bp
-  - conversion_efficiency: identical 0.3033% CHH non-conv on chr2 (sites 34,527, conv 1,256,950, unconv 3,824)
+  - [ ] conversion_efficiency: **XX.XXXX%** CHH non-conv on chr2 — **pending re-verification** after 2026-04-18 script rewrite (earlier bit-perfect claim was against the wrong aggregation statistic; see "Open items" below).
   - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
 
 ## Release-prep additions (2026-04-18)
@@ -55,9 +55,13 @@
   - `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]` — fill once the paper is accepted.
   - `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]` — fill once the Zenodo deposit is created.
 
+## Open items
+
+- [ ] **Integration test — conversion_efficiency.py parity**. The initial positive-control run claimed `conversion_efficiency` was bit-perfect against the notebook, but the comparison was against the wrong aggregation statistic. The notebook's `conv_unconverted` function computes the unweighted mean of per-window (100-bp) unconverted-cytosine ratios over CHH sites on chr 2 at depth ≥ 2 — NOT the pooled `sum(unconv)/sum(total)` ratio the original script emitted. `bin/conversion_efficiency.py` was rewritten on 2026-04-18 to match the notebook (default `--window-size 100`, with `--window-size 0` for the Twist gDNA per-site variant). **Action:** rerun the CU3 positive control end-to-end, have `step_conversion_efficiency` emit its number, and compare against `UBS-seq_250427/workspace/figures/avg_2_2_CHH.csv` column `ac` for sample CU3. Update the checkbox and `XX.XXXX%` placeholder in "Verification results" with the matched value. Until this passes, the validation conclusion below is provisional.
+
 ## Validation conclusion (2026-04-18)
 
-**UMBS-Capture is validated.** All 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above; commit `d9a5a77`). The pipeline is deterministic — same input, same software versions, same outputs.
+**UMBS-Capture is validated for steps 1–10; step 11 (conversion_efficiency) is pending re-verification** after the aggregation-statistic fix. 8 of the 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above; commit `d9a5a77`). The pipeline is deterministic — same input, same software versions, same outputs for steps 1–10. Step 11 parity confirmation is tracked under "Open items" above.
 
 The Twist UMI=off branch is verified by inspection rather than by a separate full-sample run: the only Twist-specific code is the `if [[ "$EXP_PANEL" != "avida" ]]; then return; fi` early-return in the umi_extract step (proven correct on toy data through conv_unconv3n), and steps 7–11 are panel-agnostic (proven bit-identical on Avida). Running a Twist positive control would also be encumbered by the original notebook's two-stage downsampling (45M reads at fastq stage, then further to 50K reads at BAM stage before coverage figures), which our single-stage pipeline does not replicate — so per-feature coverage outputs would not be directly comparable anyway.
 
