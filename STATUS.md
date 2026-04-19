@@ -48,6 +48,14 @@
   - conversion_efficiency: identical 0.3033% CHH non-conv on chr2 (sites 34,527, conv 1,256,950, unconv 3,824)
   - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
 
+## Verification gaps still open
+
+- [x] ~~Real panel BED for capture_metrics + coverage.~~ **Done 2026-04-18.** Reran `pipeline.sh --start-from capture_metrics` on the existing CU3 workspace pointing `panel_intervals` at the real Avida BED (`UBS-seq_250427/workspace/capture/capture.bed`, 3,481 intervals, 647,140 bp territory, vendor-IP — referenced by absolute path, never copied into repo). **All 18 HsMetrics fields bit-identical** to the published `multiqc_picard_HsMetrics.txt`: BAIT_TERRITORY 647,140; TOTAL_READS 1,240,617; PF_BASES_ALIGNED 183,607,525; ON_BAIT_BASES 147,142,166; ON_TARGET_BASES 83,331,212; PCT_SELECTED_BASES 0.918598; MEAN_TARGET_COVERAGE 128.768446; MEDIAN 118; FOLD_80_BASE_PENALTY 2.043944; PCT_TARGET_BASES_100X 0.598163; AT_DROPOUT 1.27249; GC_DROPOUT 5.403849. Coverage (mosdepth) runs correctly on the real BED; per-region mean depth produced for all 3,481 intervals; whole-chromosome base totals identical to the original mosdepth runs. **All 11 pipeline steps now verified end-to-end on a real sample with real panel intervals.**
+- [ ] Twist UMI=off branch on a real (not toy) sample. Toy run only verified through conv_unconv3n; full Twist sample never run end-to-end.
+- [ ] `--start-from` correctness: rerun from a mid-step after wiping subsequent dirs, confirm outputs match a fresh run byte-for-byte.
+- [ ] Multi-sample run on full-depth data (only single-sample CU3 has been verified at scale; multi-sample only on toys).
+- [ ] mosdepth `promoter_bed` / `cpg_bed` branches (currently empty strings in all configs; conditionals never fire).
+
 ## Implementation notes from verification
 
 - `sanitize()` in `pipeline.sh` uses `printf` not `echo` to avoid a trailing newline that was producing wrong shell-variable names.
