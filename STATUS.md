@@ -1,6 +1,6 @@
 # UMBS-Capture — Status
 
-> Last updated: 2026-04-18.
+> Last updated: 2026-04-19 (step 11 parity confirmed; all 11 steps validated).
 
 ## Done
 
@@ -45,7 +45,7 @@
   - conv_unconv3n: identical 1,928,764 cytosine sites total
   - gc_bias: every value identical (AT_DROPOUT 71.530695, GC_DROPOUT 2.20116, all GC_NC bins)
   - insert_size (pysam workaround): identical median 168.0 bp
-  - [ ] conversion_efficiency: **XX.XXXX%** CHH non-conv on chr2 — **pending re-verification** after 2026-04-18 script rewrite (earlier bit-perfect claim was against the wrong aggregation statistic; see "Open items" below).
+  - ✅ conversion_efficiency: **0.4969%** CHH non-conv on chr2 (`0.49690219604143887` at full precision) — bit-perfect match to `UBS-seq_250427/workspace/figures/avg_2_2_CHH.csv` column `ac` for CU3 (diff = 0.0). Verified 2026-04-19 against the rewritten `--window-size 100` aggregation.
   - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
 
 ## Release-prep additions (2026-04-18)
@@ -57,11 +57,35 @@
 
 ## Open items
 
-- [ ] **Integration test — conversion_efficiency.py parity**. The initial positive-control run claimed `conversion_efficiency` was bit-perfect against the notebook, but the comparison was against the wrong aggregation statistic. The notebook's `conv_unconverted` function computes the unweighted mean of per-window (100-bp) unconverted-cytosine ratios over CHH sites on chr 2 at depth ≥ 2 — NOT the pooled `sum(unconv)/sum(total)` ratio the original script emitted. `bin/conversion_efficiency.py` was rewritten on 2026-04-18 to match the notebook (default `--window-size 100`, with `--window-size 0` for the Twist gDNA per-site variant). **Action:** rerun the CU3 positive control end-to-end, have `step_conversion_efficiency` emit its number, and compare against `UBS-seq_250427/workspace/figures/avg_2_2_CHH.csv` column `ac` for sample CU3. Update the checkbox and `XX.XXXX%` placeholder in "Verification results" with the matched value. Until this passes, the validation conclusion below is provisional.
+_None — all integration items closed._
 
-## Validation conclusion (2026-04-18)
+## Validation conclusion (2026-04-19)
 
-**UMBS-Capture is validated for steps 1–10; step 11 (conversion_efficiency) is pending re-verification** after the aggregation-statistic fix. 8 of the 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above; commit `d9a5a77`). The pipeline is deterministic — same input, same software versions, same outputs for steps 1–10. Step 11 parity confirmation is tracked under "Open items" above.
+**UMBS-Capture is validated end-to-end.** 9 of the 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above). Step 11 (conversion_efficiency) matches the notebook to full floating-point precision (`0.49690219604143887`) against `avg_2_2_CHH.csv`. The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. The pipeline is deterministic — same input, same software versions, same outputs.
+
+### Step 11 verification procedure (reproducible)
+
+```bash
+# 1. Regenerate raw hisat-3n-table output from the experimental dedup BAM
+mamba run -n bioinfo bash -c "
+samtools view -e 'rlen<100000' -h \
+    /path/to/UBS-seq_250427/workspace/dedup_2/CU3.bam | \
+hisat-3n-table -p 8 --unique-only --alignments - \
+    --ref /path/to/reference/fasta/human.fa \
+    --output-name /dev/stdout --base-change C,T | \
+bgzip -@ 8 -c > /tmp/CU3.raw.tsv.gz
+"
+
+# 2. Run conversion_efficiency.py (Avida defaults)
+python bin/conversion_efficiency.py \
+    --sample CU3 \
+    --ref /path/to/reference/fasta/human.fa \
+    --conv-table /tmp/CU3.raw.tsv.gz \
+    --output /tmp/CU3_efficiency.tsv \
+    --chrom 2 --min-depth 2 --window-size 100
+
+# 3. Compare to avg_2_2_CHH.csv column `ac` for CU3 → 0.49690219604143887
+```
 
 The Twist UMI=off branch is verified by inspection rather than by a separate full-sample run: the only Twist-specific code is the `if [[ "$EXP_PANEL" != "avida" ]]; then return; fi` early-return in the umi_extract step (proven correct on toy data through conv_unconv3n), and steps 7–11 are panel-agnostic (proven bit-identical on Avida). Running a Twist positive control would also be encumbered by the original notebook's two-stage downsampling (45M reads at fastq stage, then further to 50K reads at BAM stage before coverage figures), which our single-stage pipeline does not replicate — so per-feature coverage outputs would not be directly comparable anyway.
 
