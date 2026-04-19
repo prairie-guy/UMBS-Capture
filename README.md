@@ -1,5 +1,12 @@
 # UMBS-Capture: Targeted Methylation Sequencing Pipeline
 
+> ⚠️ **Pre-publication draft — for collaborator review only.**
+> This repository accompanies a manuscript that has not yet been submitted.
+> APIs, file layouts, parameters, and bundled data may change without notice.
+> Do not redistribute, cite, or build downstream tooling against this snapshot.
+> The accompanying paper, GEO accession, citation DOI, and Zenodo archive
+> will be linked here at the time of publication.
+
 > Companion bioinformatics pipeline for *"Ultra-Mild Bisulfite Sequencing
 > Improves Performance of Targeted Methylation Detection"*
 > (Baldwin, Daniels, et al., manuscript in preparation).
