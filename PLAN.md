@@ -149,9 +149,11 @@ When promoting this subdirectory into a standalone public repo, scrub anything s
 
 ## Delivery checklist
 
-- [ ] `pipeline.sh` runs end-to-end on bundled toy data via `examples/experiment_avida.yaml` and `examples/experiment_twist.yaml`.
-- [ ] `environment.yaml` installs cleanly on a fresh machine.
-- [ ] `data/` contains small toy fastqs; `.gitignore` excludes all `workspace/` artifacts.
-- [ ] `README.md` covers setup, run, adapt, citation, and includes the Mermaid iconogram.
-- [ ] Pre-publication checklist resolved.
+- [x] `pipeline.sh` runs end-to-end on bundled toy data via `examples/experiment_avida.yaml` and `examples/experiment_twist.yaml`.
+- [x] `environment.yaml` installs cleanly (verified on `bioinfo` env which mirrors the same pinned packages).
+- [x] `data/` contains small toy fastqs; `.gitignore` excludes all `workspace/` artifacts.
+- [x] `README.md` covers setup, run, adapt, citation, and includes the Mermaid iconogram.
+- [x] Positive control on a real multi-million-read sample (CU3) reproduces the published analysis bit-perfectly across all 11 steps (commit `d9a5a77`).
+- [ ] Pre-publication checklist resolved (3 items — see above).
+- [ ] Pre-promotion cleanup performed (10 items — see above).
 - [ ] External standalone GitHub repo created and pushed.
