@@ -1,4 +1,4 @@
-# code_repo — Status
+# UMBS-Capture — Status
 
 > Last updated: 2026-04-18.
 
@@ -48,6 +48,17 @@
   - conversion_efficiency: identical 0.3033% CHH non-conv on chr2 (sites 34,527, conv 1,256,950, unconv 3,824)
   - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
 
+## Standalone-repo prep (2026-04-18)
+
+In preparation for promotion to a separate public repo, the project was rebranded from the working name "code_repo" to **UMBS-Capture**:
+- README title is now `# UMBS-Capture: Targeted Methylation Sequencing Pipeline` with a tagline pinning it to the manuscript.
+- Conda environment renamed `code_repo` → `umbs_capture` (in `environment.yaml` and the README quick-start).
+- README, PLAN, STATUS strip references to the parent paper-assembly project (`../PROJECT.md`, `../methods/outlines/`).
+- README gains an Acknowledgments section citing the conceptual ancestors: Dai et al. 2024 (UBS-seq, ref impl `y9c/m5C-UBSseq`) and Lyu et al. 2025 (UMBS-seq, ref QC `Ruitulyu/UMBS-seq`).
+- PLAN's hosting line now records the working repo name (`UMBS-Capture`) for the eventual standalone repo.
+- `.gitignore` extended to exclude real-sample fastq filename patterns (CU*/CA*/GU*/GA*/U[0-9]*/Z[0-9]*/E[0-9]*) so positive-control symlinks can never be accidentally tracked again.
+- Untracked the CU3 symlinks that slipped into the previous commit (they remain on disk for any further local QC, just no longer git-tracked).
+
 ## Release-prep additions (2026-04-18)
 
 - ✅ `LICENSE` file added at repo root: MIT, copyright C. Bryan Daniels. Matches the precedent from `Ruitulyu/UMBS-seq` and `y9c/m5C-UBSseq` (both single-author MIT).
@@ -57,7 +68,7 @@
 
 ## Validation conclusion (2026-04-18)
 
-**code_repo is validated.** All 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above; commit `d9a5a77`). The pipeline is deterministic — same input, same software versions, same outputs.
+**UMBS-Capture is validated.** All 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above; commit `d9a5a77`). The pipeline is deterministic — same input, same software versions, same outputs.
 
 The Twist UMI=off branch is verified by inspection rather than by a separate full-sample run: the only Twist-specific code is the `if [[ "$EXP_PANEL" != "avida" ]]; then return; fi` early-return in the umi_extract step (proven correct on toy data through conv_unconv3n), and steps 7–11 are panel-agnostic (proven bit-identical on Avida). Running a Twist positive control would also be encumbered by the original notebook's two-stage downsampling (45M reads at fastq stage, then further to 50K reads at BAM stage before coverage figures), which our single-stage pipeline does not replicate — so per-feature coverage outputs would not be directly comparable anyway.
 

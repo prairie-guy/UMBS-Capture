@@ -1,4 +1,4 @@
-name: code_repo
+name: umbs_capture
 channels:
   - conda-forge
   - bioconda

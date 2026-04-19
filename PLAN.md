@@ -1,4 +1,4 @@
-# code_repo — Plan
+# UMBS-Capture — Plan
 
 > Last updated: 2026-04-18. This plan was approved on 2026-04-18; the original planning-phase content (open questions, runner trade-offs) has been replaced with the agreed implementation plan. See git history for the prior version.
 
@@ -8,7 +8,7 @@ Build the public, paper-companion GitHub repository for the UBS Capture Article.
 
 ## Why a separate repo
 
-Per-experiment notebooks (`UBS-seq_*/workspace/ubs_seq.ipynb`) are the ground truth but are monolithic, contain absolute paths, and reference raw data not suitable for public release. `code_repo/` distills the core pipeline into a portable form driven by a single `experiment.yaml` config.
+The lab's per-experiment Jupyter notebooks are the ground-truth analysis but are monolithic, contain absolute paths, and reference raw data not suitable for public release. UMBS-Capture distills the core pipeline into a portable form driven by a single `experiment.yaml` config.
 
 ## Scope
 
@@ -30,7 +30,7 @@ Per-experiment notebooks (`UBS-seq_*/workspace/ubs_seq.ipynb`) are the ground tr
 ## Repo layout (target)
 
 ```
-code_repo/
+umbs-capture/
 ├── README.md                # Public-facing: setup, run, citation, iconogram
 ├── PLAN.md                  # This file
 ├── STATUS.md                # Internal status / build progress
@@ -116,7 +116,7 @@ The 11-step pipeline produces the data needed for every figure family currently 
 Conda-only. Single `environment.yaml` mirrors `UBS-seq_250603/environment.yaml` and adds `pyyaml` + `polars` for Python helpers. Setup is one command:
 
 ```bash
-mamba env create -f environment.yaml && mamba activate code_repo
+mamba env create -f environment.yaml && mamba activate umbs_capture
 ```
 
 Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4.6.2.0, mosdepth 0.3.10, htslib (bgzip), python 3.12.11, pyyaml, polars.
@@ -126,13 +126,13 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
 - Template pipeline (5-step shell): `~/uofc_data/ubs_seq/Projects/UBS-seq_260308_chenyou/pipeline.sh`
 - Source-of-truth notebook: `~/uofc_data/ubs_seq/Projects/UBS-seq_250603/workspace/ubs_seq.ipynb`
 - Pinned env source: `~/uofc_data/ubs_seq/Projects/UBS-seq_250603/environment.yaml`
-- Compact pipeline reference: [`../PROJECT.md`](../PROJECT.md) §"Pipeline Commands (Compact Reference)" + §"Key Decisions"
-- Per-experiment outlines: [`../methods/outlines/`](../methods/outlines/)
+- Compact pipeline reference: documented inline in `pipeline.sh` (each step has a header comment with the source-of-truth cell from the notebook).
+- Per-experiment outlines: maintained in the parent paper-assembly project (not redistributed in this repo).
 
 ## Pre-publication checklist (block public push)
 
 - [ ] **Confirm panel intervals redistribution**: get written confirmation from Agilent (Avida) and Twist that `examples/intervals/*.intervals` files can be redistributed publicly. Until confirmed, the toy intervals files must NOT be pushed to a public remote.
-- [ ] Decide final repo name + hosting (`prairie-guy/` vs He-lab org).
+- [ ] Decide final repo name + hosting. Working name: `UMBS-Capture` (used in README title, conda env, and clone instructions). Hosting choice: `prairie-guy/UMBS-Capture` vs He-lab org.
 - [ ] Replace "citation: in preparation" once paper DOI is assigned.
 - [ ] **Archive a versioned snapshot to Zenodo and obtain a DOI** for the "Code availability" statement. Both prior papers (UBS 2024 Nat Biotech via `y9c/m5C-UBSseq`, UMBS 2025 Nat Commun via `Ruitulyu/UMBS-seq`) did this — the journal's "Code availability" reference is the Zenodo DOI, not the GitHub URL. Substeps:
   1. Sign in to https://zenodo.org with the GitHub account that owns the standalone code repo.
@@ -142,12 +142,12 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
   5. Replace the `[ZENODO_DOI]` and `[ZENODO_URL]` placeholders in `README.md` with the v1.0.0 DOI; reference the concept DOI in the paper's "Code availability" sentence so future versions still resolve.
 - [x] ~~**Add a BibTeX block** to README.md~~ **Drafted 2026-04-18** with placeholders for `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]`, `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]`. Fill in once the paper DOI lands and the Zenodo deposit is created.
 
-## Pre-promotion cleanup (before splitting `code_repo/` into its own repo)
+## Pre-promotion cleanup (before publishing the standalone repo)
 
 When promoting this subdirectory into a standalone public repo, scrub anything specific to the paper-assembly environment. The public-facing artifact should look like a fresh, self-contained project — not a slice of someone's working tree.
 
-- [ ] Delete all local test configs: `code_repo/.experiment*.yaml` (gitignored, but check anyway with `ls -la code_repo/`).
-- [ ] Delete `code_repo/workspace/` (pipeline outputs) — gitignored, but scrub before any tarball/export.
+- [ ] Delete all local test configs: `.experiment*.yaml` (gitignored, but check anyway with `ls -la`).
+- [ ] Delete `workspace/` (pipeline outputs) — gitignored, but scrub before any tarball/export.
 - [ ] Strip machine-specific reference paths from `examples/experiment_*.yaml` — the committed versions must say `/path/to/reference/...` (USER-SUPPLIED), not `/home/cdaniels/...`.
 - [ ] Re-verify `.gitignore` still hides `workspace/`, `.experiment*.yaml`, `*.bam`, etc. in the fresh repo.
 - [ ] Remove references to the parent paper-assembly project: `PLAN.md` and `STATUS.md` in this directory are internal-only; decide whether to strip them down or drop them entirely in the public repo (they reference `../PROJECT.md` and session-workflow paths that won't exist outside the assembly repo).

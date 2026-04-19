@@ -4,6 +4,15 @@ workspace/
 # Local experiment configs — convention: prefix with `.` to keep out of git
 .experiment*.yaml
 
+# Real-sample fastqs (only the bundled toy files belong in data/)
+data/CU*.fq.gz
+data/CA*.fq.gz
+data/GU*.fq.gz
+data/GA*.fq.gz
+data/U[0-9]*.fq.gz
+data/Z[0-9]*.fq.gz
+data/E[0-9]*.fq.gz
+
 # Stray output dirs if pipeline.sh is invoked from the repo root manually
 trim/
 map/

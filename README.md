@@ -1,15 +1,19 @@
-# UBS-seq Capture Pipeline
+# UMBS-Capture: Targeted Methylation Sequencing Pipeline
 
-Companion code for the UBS-seq capture-methylation paper (citation: in
-preparation). This repository contains a single, transparent, end-to-end
-bash pipeline that takes paired-end FASTQ files through the same processing
-chain used for the published analyses — adapter trimming, bisulfite-aware
-alignment, duplicate removal, methylation calling, capture-panel QC, and a
-reported per-sample bisulfite-conversion-efficiency proxy.
+> Companion bioinformatics pipeline for *"Ultra-Mild Bisulfite Sequencing
+> Improves Performance of Targeted Methylation Detection"*
+> (Baldwin, Daniels, et al., manuscript in preparation).
+
+A single, transparent, end-to-end bash pipeline that takes paired-end FASTQ
+files through the same processing chain used for the published analyses:
+adapter trimming, optional UMI extraction, bisulfite-aware alignment,
+duplicate marking and removal, methylation calling, capture-panel QC
+(coverage uniformity, fold-80, on-target rates), GC bias, insert-size
+distribution, and a per-sample bisulfite-conversion-efficiency metric.
 
 This pipeline is intentionally minimal and **didactic, not production**. An
 experienced bioinformatician can clone it, read it top-to-bottom, run it on
-the bundled toy data, and adapt the steps for their own data.
+the bundled toy data, and adapt the steps for their own samples and panels.
 
 ## Pipeline
 
@@ -41,10 +45,10 @@ The pipeline runs in a single conda environment (`environment.yaml`) that
 pins all third-party tools to the versions used in the paper.
 
 ```bash
-git clone <repo-url> code_repo
-cd code_repo
+git clone <repo-url> umbs-capture
+cd umbs-capture
 mamba env create -f environment.yaml
-mamba activate code_repo
+mamba activate umbs_capture
 ```
 
 You also need a **hisat-3n index for GRCh38** and the matching reference
@@ -173,6 +177,18 @@ this repository's archived Zenodo snapshot:
   url       = {[ZENODO_URL]}
 }
 ```
+
+## Acknowledgments
+
+The pipeline structure adapts the source-of-truth Jupyter notebook used in
+the He laboratory at the University of Chicago for the experiments
+described in the accompanying manuscript. The methodology builds on the
+Ultrafast Bisulfite Sequencing (UBS-seq) work of
+[Dai et al., *Nat. Biotechnol.* 2024](https://www.nature.com/articles/s41587-023-02034-w)
+(reference Snakemake implementation:
+[y9c/m5C-UBSseq](https://github.com/y9c/m5C-UBSseq)) and the Ultra-Mild
+Bisulfite Sequencing (UMBS-seq) work of Lyu et al., *Nat. Commun.* 2025
+(reference QC utility: [Ruitulyu/UMBS-seq](https://github.com/Ruitulyu/UMBS-seq)).
 
 ## License
 
