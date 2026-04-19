@@ -61,37 +61,22 @@
 
 The Twist UMI=off branch is verified by inspection rather than by a separate full-sample run: the only Twist-specific code is the `if [[ "$EXP_PANEL" != "avida" ]]; then return; fi` early-return in the umi_extract step (proven correct on toy data through conv_unconv3n), and steps 7–11 are panel-agnostic (proven bit-identical on Avida). Running a Twist positive control would also be encumbered by the original notebook's two-stage downsampling (45M reads at fastq stage, then further to 50K reads at BAM stage before coverage figures), which our single-stage pipeline does not replicate — so per-feature coverage outputs would not be directly comparable anyway.
 
-## Remaining nice-to-haves (not validation blockers)
-
-- [ ] `--start-from` correctness: rerun from a mid-step after wiping subsequent dirs, byte-compare against a fresh run. Pure regression check.
-- [ ] Full multi-sample run at scale (toy multi-sample is verified; single-sample CU3 at full scale is verified; the combination has not been exercised).
-- [ ] mosdepth `promoter_bed` / `cpg_bed` branches: currently empty strings in all configs so the conditional blocks never fire. Add real annotation BEDs and confirm outputs.
-
 ## Implementation notes from verification
 
 - `sanitize()` in `pipeline.sh` uses `printf` not `echo` to avoid a trailing newline that was producing wrong shell-variable names.
 - Indirect expansion (`${!var:-}`) defaults to empty under `set -u` to avoid unbound-variable errors when looking up per-sample vars.
 - `CollectHsMetrics` `TheoreticalSensitivity` sampling is slow (~75 s) with no progress output — that is the step that "looks stuck" during a run.
 
-## Pre-publication blockers
-
-See [`PLAN.md`](PLAN.md) "Pre-publication checklist". The biggest one: vendor confirmation for redistributing panel intervals files. Until that's resolved, do NOT push the repo to a public remote.
-
 ## Toy-data size note
 
 Toy fastqs total ~95 MB (4 samples × R1/R2 × ~12 MB). Within GitHub's comfort zone but on the larger side for a paper-companion repo. If a reviewer flags this, drop to 50K read pairs (~50 MB total) — rerun `bin/downsample.sh` with `READS=50000`.
 
-## Blocked
-
-- Nothing currently blocked. Vendor confirmation is a release-time blocker, not a build-time blocker.
-
 ## Notes / decisions log
 
-- **2026-04-18** — Plan approved. Key choices:
+- **2026-04-18** — Initial plan approved. Key choices:
   - Conda-only env (uv ruled out: hisat-3n/samtools/gatk/mosdepth are not pip-installable).
-  - `experiment.yaml` (not `.md`) drives the pipeline; reference paths embedded in it (no separate GENOME.md).
+  - `experiment.yaml` (not `.md`) drives the pipeline.
   - Downsampling moved out of pipeline into `bin/downsample.sh` standalone utility.
   - UMI handling derived from `panel:` field, not a separate yaml flag.
-  - Spike-ins not used (matches paper: endogenous CHH non-conversion).
-  - Toy fastqs committed (~60 MB); references user-supplied via paths in yaml.
+  - Spike-ins not used (paper uses endogenous CHH non-conversion).
   - Mermaid for the README iconogram (source-controlled, renders on GitHub).

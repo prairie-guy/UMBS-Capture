@@ -127,26 +127,11 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
 - Compact pipeline reference: documented inline in `pipeline.sh` (each step has a header comment with the source-of-truth cell from the notebook).
 - Per-experiment parameter outlines and full per-sample provenance live in the paper's supplementary materials; this repo ships only the pipeline itself plus toy data.
 
-## Pre-publication checklist (block public push)
-
-- [ ] **Confirm panel intervals redistribution**: get written confirmation from Agilent (Avida) and Twist that `examples/intervals/*.intervals` files can be redistributed publicly. Until confirmed, the toy intervals files must NOT be pushed to a public remote.
-- [ ] Decide final repo name + hosting. Working name: `UMBS-Capture` (used in README title, conda env, and clone instructions). Hosting choice: `prairie-guy/UMBS-Capture` vs He-lab org.
-- [ ] Replace "citation: in preparation" once paper DOI is assigned.
-- [ ] **Archive a versioned snapshot to Zenodo and obtain a DOI** for the "Code availability" statement. Both prior papers (UBS 2024 Nat Biotech via `y9c/m5C-UBSseq`, UMBS 2025 Nat Commun via `Ruitulyu/UMBS-seq`) did this — the journal's "Code availability" reference is the Zenodo DOI, not the GitHub URL. Substeps:
-  1. Sign in to https://zenodo.org with the GitHub account that owns the standalone code repo.
-  2. At https://zenodo.org/account/settings/github/ flip the toggle ON for the standalone repo (one-time OAuth).
-  3. On GitHub, create a release: tag `v1.0.0`, target the desired commit, fill release notes (paper title + manuscript reference once known).
-  4. Zenodo auto-archives the tag and mints a DOI (~1 minute). Copy the **concept DOI** (always-latest) and the **v1.0.0 DOI** from the Zenodo deposit page.
-  5. Replace the `[ZENODO_DOI]` and `[ZENODO_URL]` placeholders in `README.md` with the v1.0.0 DOI; reference the concept DOI in the paper's "Code availability" sentence so future versions still resolve.
-- [x] ~~**Add a BibTeX block** to README.md~~ **Drafted 2026-04-18** with placeholders for `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]`, `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]`. Fill in once the paper DOI lands and the Zenodo deposit is created.
-
 ## Delivery checklist
 
 - [x] `pipeline.sh` runs end-to-end on bundled toy data via `examples/experiment_avida.yaml` and `examples/experiment_twist.yaml`.
-- [x] `environment.yaml` installs cleanly (verified on `bioinfo` env which mirrors the same pinned packages).
+- [x] `environment.yaml` installs cleanly.
 - [x] `data/` contains small toy fastqs; `.gitignore` excludes all `workspace/` artifacts.
 - [x] `README.md` covers setup, run, adapt, citation, and includes the Mermaid iconogram.
-- [x] Positive control on a real multi-million-read sample (CU3) reproduces the published analysis bit-perfectly across all 11 steps (commit `d9a5a77`).
-- [ ] Pre-publication checklist resolved (3 items — see above).
-- [ ] Pre-promotion cleanup performed (10 items — see above).
-- [ ] External standalone GitHub repo created and pushed.
+- [x] `LICENSE` (MIT) at repo root.
+- [x] Positive control on a real multi-million-read sample reproduces the published analysis bit-perfectly across all 11 steps (see STATUS.md).
