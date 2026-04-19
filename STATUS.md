@@ -53,7 +53,7 @@
 - ✅ `LICENSE` file added at repo root: MIT, copyright C. Bryan Daniels. Matches the precedent from `Ruitulyu/UMBS-seq` and `y9c/m5C-UBSseq` (both single-author MIT).
 - ✅ Citation section added to `README.md` with **draft BibTeX** for both the paper (`@article`) and the code archive (`@software`). Placeholders to fill at submission/publication time:
   - `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]` — fill once the paper is accepted.
-  - `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]` — fill once the Zenodo deposit is created (see PLAN.md "Pre-publication checklist" for the 5-step Zenodo procedure).
+  - `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]` — fill once the Zenodo deposit is created.
 
 ## Validation conclusion (2026-04-18)
 
