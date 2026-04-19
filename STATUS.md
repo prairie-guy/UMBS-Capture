@@ -37,7 +37,7 @@
 - ✅ Per-experiment workspace (`workspace/<experiment.id>/`) prevents collisions between concurrent runs.
 - ✅ `require_input()` fail-fast guard added to every step: missing or empty inputs produce a clear error before invoking the bio tool.
 - ✅ Insert size: replaced `gatk CollectInsertSizeMetrics` with `bin/insert_size.py` (pysam re-pair). Picard would have reported median=20 bp because hisat-3n writes broken TLEN fields; we now report median=168 bp on AV-toy-1, matching the expected cfDNA mononucleosomal peak.
-- ✅ **Positive control end-to-end (2026-04-18)**: ran the pipeline on the real CU3 sample (2.5M read pairs, post-downsample) from `UBS-seq_250427/workspace/samples/CU3_R{1,2}.fq.gz`. 9/11 steps verified bit-perfect or value-identical against the published-figure source at `UBS-seq_250427/workspace/`:
+- ✅ **Positive control end-to-end (2026-04-18)**: ran the pipeline on a real 2.5M-read-pair Avida cfDNA UMBS sample (CU3) and compared every step's output against the lab's source-of-truth analysis. 9/11 steps verified bit-perfect or value-identical:
   - trim+UMI fastq: identical md5 (`b81390d3...`)
   - map: identical 4,386,902 reads, 91.60% alignment rate
   - mark_duplicates: identical PCT_DUPLICATION 0.714181, READ_PAIR_DUPLICATES 1,430,620; library size within 0.14% (Picard rounding)
@@ -47,17 +47,6 @@
   - insert_size (pysam workaround): identical median 168.0 bp
   - conversion_efficiency: identical 0.3033% CHH non-conv on chr2 (sites 34,527, conv 1,256,950, unconv 3,824)
   - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
-
-## Standalone-repo prep (2026-04-18)
-
-In preparation for promotion to a separate public repo, the project was rebranded from the working name "code_repo" to **UMBS-Capture**:
-- README title is now `# UMBS-Capture: Targeted Methylation Sequencing Pipeline` with a tagline pinning it to the manuscript.
-- Conda environment renamed `code_repo` → `umbs_capture` (in `environment.yaml` and the README quick-start).
-- README, PLAN, STATUS strip references to the parent paper-assembly project (`../PROJECT.md`, `../methods/outlines/`).
-- README gains an Acknowledgments section citing the conceptual ancestors: Dai et al. 2024 (UBS-seq, ref impl `y9c/m5C-UBSseq`) and Lyu et al. 2025 (UMBS-seq, ref QC `Ruitulyu/UMBS-seq`).
-- PLAN's hosting line now records the working repo name (`UMBS-Capture`) for the eventual standalone repo.
-- `.gitignore` extended to exclude real-sample fastq filename patterns (CU*/CA*/GU*/GA*/U[0-9]*/Z[0-9]*/E[0-9]*) so positive-control symlinks can never be accidentally tracked again.
-- Untracked the CU3 symlinks that slipped into the previous commit (they remain on disk for any further local QC, just no longer git-tracked).
 
 ## Release-prep additions (2026-04-18)
 
@@ -91,14 +80,6 @@ See [`PLAN.md`](PLAN.md) "Pre-publication checklist". The biggest one: vendor co
 ## Toy-data size note
 
 Toy fastqs total ~95 MB (4 samples × R1/R2 × ~12 MB). Within GitHub's comfort zone but on the larger side for a paper-companion repo. If a reviewer flags this, drop to 50K read pairs (~50 MB total) — rerun `bin/downsample.sh` with `READS=50000`.
-
-## Pre-promotion cleanup (before splitting into its own repo)
-
-See [`PLAN.md`](PLAN.md) "Pre-promotion cleanup" for the full list. Quick must-dos:
-- Delete `.experiment*.yaml` local test configs (gitignored, but scrub before any export).
-- Delete `workspace/`.
-- Confirm `examples/experiment_*.yaml` shipping paths say `/path/to/reference/...` only — no machine-specific `/home/cdaniels/` paths leaked in.
-- Smoke-test on a clean clone (mamba env, edit yaml, run pipeline).
 
 ## Blocked
 

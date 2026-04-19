@@ -25,7 +25,7 @@ The lab's per-experiment Jupyter notebooks are the ground-truth analysis but are
 - Reference genome / hisat-3n indices (user-supplied; paths in `experiment.yaml`).
 - In-pipeline downsampling — provided as a separate utility (`bin/downsample.sh`), not a pipeline step.
 - UMI-based deduplication comparison (supplementary methods, separate work).
-- Spike-in alignment — paper uses endogenous CHH non-conversion (PROJECT.md decision #10).
+- Spike-in alignment — the paper uses endogenous CHH non-conversion as the bisulfite-conversion-efficiency proxy, so no exogenous spike-in alignment is needed.
 
 ## Repo layout (target)
 
@@ -94,11 +94,11 @@ samples:
 | 10 | coverage | mosdepth | always |
 | 11 | conversion_efficiency | bin/conversion_efficiency.py | always |
 
-All step parameters mirror PROJECT.md "Pipeline Commands (Compact Reference)". Step 2 uses the `sed -E 's/(_...)..(...)..$/\1\2/'` regex from PROJECT.md §2b. Step 7 uses `--NEAR_DISTANCE` from yaml.
+All step parameters mirror those used in the lab's source notebook for the published analyses. Step 2 uses the `sed -E 's/(_...)..(...)..$/\1\2/'` regex (Avida UMI extraction). Step 7 uses `--NEAR_DISTANCE` from the experiment.yaml config.
 
 ## Figure ↔ pipeline-output mapping
 
-The 11-step pipeline produces the data needed for every figure family currently in `figures/`:
+The 11-step pipeline produces the data needed for every figure family in the accompanying paper:
 
 | Figure family | Produced by step |
 |---|---|
@@ -113,7 +113,7 @@ The 11-step pipeline produces the data needed for every figure family currently 
 
 ## Environment
 
-Conda-only. Single `environment.yaml` mirrors `UBS-seq_250603/environment.yaml` and adds `pyyaml` + `polars` for Python helpers. Setup is one command:
+Conda-only. Single `environment.yaml` pins all bioinformatics CLI tools at the versions used in the published analyses, plus `pyyaml` + `polars` + `pysam` for the Python helpers. Setup is one command:
 
 ```bash
 mamba env create -f environment.yaml && mamba activate umbs_capture
@@ -123,11 +123,9 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
 
 ## Reference artifacts
 
-- Template pipeline (5-step shell): `~/uofc_data/ubs_seq/Projects/UBS-seq_260308_chenyou/pipeline.sh`
-- Source-of-truth notebook: `~/uofc_data/ubs_seq/Projects/UBS-seq_250603/workspace/ubs_seq.ipynb`
-- Pinned env source: `~/uofc_data/ubs_seq/Projects/UBS-seq_250603/environment.yaml`
+- Source-of-truth analysis: the lab's per-experiment Jupyter notebook from which this pipeline was distilled.
 - Compact pipeline reference: documented inline in `pipeline.sh` (each step has a header comment with the source-of-truth cell from the notebook).
-- Per-experiment outlines: maintained in the parent paper-assembly project (not redistributed in this repo).
+- Per-experiment parameter outlines and full per-sample provenance live in the paper's supplementary materials; this repo ships only the pipeline itself plus toy data.
 
 ## Pre-publication checklist (block public push)
 
@@ -141,19 +139,6 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
   4. Zenodo auto-archives the tag and mints a DOI (~1 minute). Copy the **concept DOI** (always-latest) and the **v1.0.0 DOI** from the Zenodo deposit page.
   5. Replace the `[ZENODO_DOI]` and `[ZENODO_URL]` placeholders in `README.md` with the v1.0.0 DOI; reference the concept DOI in the paper's "Code availability" sentence so future versions still resolve.
 - [x] ~~**Add a BibTeX block** to README.md~~ **Drafted 2026-04-18** with placeholders for `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]`, `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]`. Fill in once the paper DOI lands and the Zenodo deposit is created.
-
-## Pre-promotion cleanup (before publishing the standalone repo)
-
-When promoting this subdirectory into a standalone public repo, scrub anything specific to the paper-assembly environment. The public-facing artifact should look like a fresh, self-contained project — not a slice of someone's working tree.
-
-- [ ] Delete all local test configs: `.experiment*.yaml` (gitignored, but check anyway with `ls -la`).
-- [ ] Delete `workspace/` (pipeline outputs) — gitignored, but scrub before any tarball/export.
-- [ ] Strip machine-specific reference paths from `examples/experiment_*.yaml` — the committed versions must say `/path/to/reference/...` (USER-SUPPLIED), not `/home/cdaniels/...`.
-- [ ] Re-verify `.gitignore` still hides `workspace/`, `.experiment*.yaml`, `*.bam`, etc. in the fresh repo.
-- [ ] Remove references to the parent paper-assembly project: `PLAN.md` and `STATUS.md` in this directory are internal-only; decide whether to strip them down or drop them entirely in the public repo (they reference `../PROJECT.md` and session-workflow paths that won't exist outside the assembly repo).
-- [ ] Smoke-test the promoted repo on a clean clone: `mamba env create`, edit yaml to point at local references, `bash pipeline.sh`. Confirm there are no implicit dependencies on files outside the repo.
-- [ ] Confirm toy fastq data is present (~95 MB under GitHub limits) or decide to host elsewhere (Zenodo release).
-- [x] ~~**Add `LICENSE` file** at repo root.~~ **Done 2026-04-18.** MIT, copyright C. Bryan Daniels (matches `Ruitulyu/UMBS-seq` and `y9c/m5C-UBSseq` single-author MIT precedent). If the He-lab has a different default, swap before promotion.
 
 ## Delivery checklist
 
