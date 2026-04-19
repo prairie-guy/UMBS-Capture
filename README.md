@@ -148,5 +148,32 @@ After a successful run, `workspace/` contains:
 
 ## Citation
 
-Manuscript in preparation. Please cite this repository's DOI in the meantime
-(release on Zenodo at publication time).
+Manuscript in preparation. Once accepted, please cite both the paper and
+this repository's archived Zenodo snapshot:
+
+```bibtex
+@article{baldwin_daniels_2026_umbs_capture,
+  title   = {Ultra-Mild Bisulfite Sequencing Improves Performance of Targeted Methylation Detection},
+  author  = {Baldwin, Tanner and Daniels, Bryan and Ye, Chang and Zhu, Chenyou and
+             Lin, Liane and Liu, Yushuai and Wang, Yiding and He, Chuan and Dai, Qing},
+  journal = {[JOURNAL]},
+  year    = {[YEAR]},
+  volume  = {[VOLUME]},
+  pages   = {[PAGES]},
+  doi     = {[PAPER_DOI]}
+}
+
+@software{daniels_2026_umbs_capture_code,
+  author    = {Daniels, C. Bryan},
+  title     = {UBS Capture Pipeline (companion code for the UMBS Capture paper)},
+  version   = {[VERSION]},
+  publisher = {Zenodo},
+  year      = {[YEAR]},
+  doi       = {[ZENODO_DOI]},
+  url       = {[ZENODO_URL]}
+}
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

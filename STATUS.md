@@ -48,6 +48,13 @@
   - conversion_efficiency: identical 0.3033% CHH non-conv on chr2 (sites 34,527, conv 1,256,950, unconv 3,824)
   - The remaining 2 steps (capture_metrics, coverage) consume the panel BED; with the toy panel the numbers cannot be compared, but the code path runs and produces well-formed output. Wall time 12 min 54 sec on 32 threads.
 
+## Release-prep additions (2026-04-18)
+
+- ✅ `LICENSE` file added at repo root: MIT, copyright C. Bryan Daniels. Matches the precedent from `Ruitulyu/UMBS-seq` and `y9c/m5C-UBSseq` (both single-author MIT).
+- ✅ Citation section added to `README.md` with **draft BibTeX** for both the paper (`@article`) and the code archive (`@software`). Placeholders to fill at submission/publication time:
+  - `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]` — fill once the paper is accepted.
+  - `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]` — fill once the Zenodo deposit is created (see PLAN.md "Pre-publication checklist" for the 5-step Zenodo procedure).
+
 ## Validation conclusion (2026-04-18)
 
 **code_repo is validated.** All 11 pipeline steps reproduce the published analysis bit-perfectly on a real multi-million-read sample with real panel intervals (CU3 positive control, see "Verification results" above; commit `d9a5a77`). The pipeline is deterministic — same input, same software versions, same outputs.

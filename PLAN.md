@@ -134,8 +134,13 @@ Pinned versions: seqtk 1.5, cutadapt 5.1, hisat-3n 0.0.3, samtools 1.22, gatk4 4
 - [ ] **Confirm panel intervals redistribution**: get written confirmation from Agilent (Avida) and Twist that `examples/intervals/*.intervals` files can be redistributed publicly. Until confirmed, the toy intervals files must NOT be pushed to a public remote.
 - [ ] Decide final repo name + hosting (`prairie-guy/` vs He-lab org).
 - [ ] Replace "citation: in preparation" once paper DOI is assigned.
-- [ ] **Archive a versioned snapshot to Zenodo and obtain a DOI** for the "Code availability" statement. Both prior papers (UBS 2024 Nat Biotech via `y9c/m5C-UBSseq`, UMBS 2025 Nat Commun via `Ruitulyu/UMBS-seq`) did this — the journal's "Code availability" reference is the Zenodo DOI, not the GitHub URL. Connect the GitHub repo to Zenodo before tagging v1.0.0.
-- [ ] **Add a BibTeX block** to README.md once the paper DOI is assigned (matches the m5C-UBSseq README pattern).
+- [ ] **Archive a versioned snapshot to Zenodo and obtain a DOI** for the "Code availability" statement. Both prior papers (UBS 2024 Nat Biotech via `y9c/m5C-UBSseq`, UMBS 2025 Nat Commun via `Ruitulyu/UMBS-seq`) did this — the journal's "Code availability" reference is the Zenodo DOI, not the GitHub URL. Substeps:
+  1. Sign in to https://zenodo.org with the GitHub account that owns the standalone code repo.
+  2. At https://zenodo.org/account/settings/github/ flip the toggle ON for the standalone repo (one-time OAuth).
+  3. On GitHub, create a release: tag `v1.0.0`, target the desired commit, fill release notes (paper title + manuscript reference once known).
+  4. Zenodo auto-archives the tag and mints a DOI (~1 minute). Copy the **concept DOI** (always-latest) and the **v1.0.0 DOI** from the Zenodo deposit page.
+  5. Replace the `[ZENODO_DOI]` and `[ZENODO_URL]` placeholders in `README.md` with the v1.0.0 DOI; reference the concept DOI in the paper's "Code availability" sentence so future versions still resolve.
+- [x] ~~**Add a BibTeX block** to README.md~~ **Drafted 2026-04-18** with placeholders for `[JOURNAL]`, `[YEAR]`, `[VOLUME]`, `[PAGES]`, `[PAPER_DOI]`, `[VERSION]`, `[ZENODO_DOI]`, `[ZENODO_URL]`. Fill in once the paper DOI lands and the Zenodo deposit is created.
 
 ## Pre-promotion cleanup (before splitting `code_repo/` into its own repo)
 
@@ -148,7 +153,7 @@ When promoting this subdirectory into a standalone public repo, scrub anything s
 - [ ] Remove references to the parent paper-assembly project: `PLAN.md` and `STATUS.md` in this directory are internal-only; decide whether to strip them down or drop them entirely in the public repo (they reference `../PROJECT.md` and session-workflow paths that won't exist outside the assembly repo).
 - [ ] Smoke-test the promoted repo on a clean clone: `mamba env create`, edit yaml to point at local references, `bash pipeline.sh`. Confirm there are no implicit dependencies on files outside the repo.
 - [ ] Confirm toy fastq data is present (~95 MB under GitHub limits) or decide to host elsewhere (Zenodo release).
-- [ ] **Add `LICENSE` file** at repo root. Both prior papers' code repos used MIT (`Ruitulyu/UMBS-seq`, `y9c/m5C-UBSseq`); MIT is the obvious default unless the He-lab requires a different license.
+- [x] ~~**Add `LICENSE` file** at repo root.~~ **Done 2026-04-18.** MIT, copyright C. Bryan Daniels (matches `Ruitulyu/UMBS-seq` and `y9c/m5C-UBSseq` single-author MIT precedent). If the He-lab has a different default, swap before promotion.
 
 ## Delivery checklist
 
